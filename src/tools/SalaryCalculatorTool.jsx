@@ -1,28 +1,34 @@
 ﻿import React, { useState } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
-import { Briefcase, CreditCard } from 'lucide-react'
+
+const fmtMoney = (n) => (Number.isFinite(n) ? n : 0).toLocaleString(undefined, { maximumFractionDigits: 2 })
 
 export default function SalaryCalculatorTool() {
     const [amount, setAmount] = useState(25)
     const [period, setPeriod] = useState('Hourly')
     const [hoursPerWeek, setHoursPerWeek] = useState(40)
 
+    const safeAmount = Math.max(0, Number(amount) || 0)
+    const rawHours = Number(hoursPerWeek)
+    const hoursValid = Number.isFinite(rawHours) && rawHours > 0 && rawHours <= 168
+    const safeHours = hoursValid ? rawHours : 40
+
     const calc = () => {
         let hourly = 0
-        if (period === 'Hourly') hourly = amount
-        if (period === 'Daily') hourly = amount / 8
-        if (period === 'Weekly') hourly = amount / hoursPerWeek
-        if (period === 'Bi-Weekly') hourly = amount / (hoursPerWeek * 2)
-        if (period === 'Monthly') hourly = amount / (hoursPerWeek * 4.33)
-        if (period === 'Annual') hourly = amount / (hoursPerWeek * 52)
+        if (period === 'Hourly') hourly = safeAmount
+        if (period === 'Daily') hourly = safeAmount / 8
+        if (period === 'Weekly') hourly = safeAmount / safeHours
+        if (period === 'Bi-Weekly') hourly = safeAmount / (safeHours * 2)
+        if (period === 'Monthly') hourly = safeAmount / (safeHours * 4.33)
+        if (period === 'Annual') hourly = safeAmount / (safeHours * 52)
 
         return {
             Hourly: hourly,
             Daily: hourly * 8,
-            Weekly: hourly * hoursPerWeek,
-            'Bi-Weekly': hourly * hoursPerWeek * 2,
-            Monthly: hourly * hoursPerWeek * 4.33,
-            Annual: hourly * hoursPerWeek * 52
+            Weekly: hourly * safeHours,
+            'Bi-Weekly': hourly * safeHours * 2,
+            Monthly: hourly * safeHours * 4.33,
+            Annual: hourly * safeHours * 52
         }
     }
 
@@ -36,8 +42,8 @@ export default function SalaryCalculatorTool() {
                     <div className="space-y-1 md:col-span-1">
                         <label className="text-xs font-bold text-muted-foreground uppercase">Amount</label>
                         <input
-                            type="number" value={amount} onChange={e => setAmount(Number(e.target.value))}
-                            className="w-full p-4 bg-secondary rounded-xl font-bold border border-border outline-none focus:ring-2 ring-blue-500"
+                            type="number" min="0" value={amount} onChange={e => setAmount(e.target.value === '' ? '' : Number(e.target.value))}
+                            className="w-full p-4 bg-secondary rounded-xl font-bold border border-border outline-none focus:ring-2 ring-primary"
                         />
                     </div>
                     <div className="space-y-1 md:col-span-1">
@@ -52,18 +58,21 @@ export default function SalaryCalculatorTool() {
                     <div className="space-y-1 md:col-span-1">
                         <label className="text-xs font-bold text-muted-foreground uppercase">Hours/Week</label>
                         <input
-                            type="number" value={hoursPerWeek} onChange={e => setHoursPerWeek(Number(e.target.value))}
-                            className="w-full p-4 bg-secondary rounded-xl font-bold border border-border outline-none focus:ring-2 ring-blue-500"
+                            type="number" min="1" max="168" value={hoursPerWeek} onChange={e => setHoursPerWeek(e.target.value === '' ? '' : Number(e.target.value))}
+                            className="w-full p-4 bg-secondary rounded-xl font-bold border border-border outline-none focus:ring-2 ring-primary"
                         />
+                        {!hoursValid && (
+                            <p className="text-xs font-bold text-destructive">Enter 1–168 hours (using 40 for now).</p>
+                        )}
                     </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {Object.entries(results).map(([key, value]) => (
-                        <div key={key} className={`p-6 rounded-2xl shadow-sm border border-border flex flex-col ${period === key ? 'bg-primary/10 border-blue-200' : 'bg-card'}`}>
+                        <div key={key} className={`p-6 rounded-2xl shadow-sm border border-border flex flex-col ${period === key ? 'bg-primary/10 border-primary/30' : 'bg-card'}`}>
                             <span className="text-xs font-bold text-muted-foreground uppercase mb-2">{key}</span>
-                            <span className={`text-2xl font-black ${period === key ? 'text-blue-600' : 'text-foreground'}`}>
-                                ${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                            <span className={`text-2xl font-black break-all ${period === key ? 'text-primary' : 'text-foreground'}`}>
+                                ${fmtMoney(value)}
                             </span>
                         </div>
                     ))}

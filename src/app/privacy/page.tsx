@@ -57,7 +57,7 @@ export default function PrivacyPage() {
           </section>
         </div>
 
-        <div className="mt-10 rounded-2xl border border-blue-200 bg-blue-50/70 p-5 text-sm leading-6 text-blue-950 dark:border-blue-500/20 dark:bg-blue-950/20 dark:text-blue-100">This page is a product transparency baseline, not legal advice. The operator should have local counsel review the final policy before relying on it for a commercial service.</div>
+        <div className="mt-10 rounded-2xl border border-primary/30 bg-primary/5 p-5 text-sm leading-6 text-foreground dark:border-primary/20 dark:bg-primary/10 dark:text-foreground">This page is a product transparency baseline, not legal advice. The operator should have local counsel review the final policy before relying on it for a commercial service.</div>
       </article>
     </main>
   )

@@ -150,7 +150,7 @@ export default function InvoiceGeneratorTool() {
                 <div className="flex-1 space-y-6">
                     <div className="bg-card dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-border dark:border-slate-700">
                         <h3 className="font-bold text-lg mb-4 flex items-center gap-2 text-foreground dark:text-slate-200">
-                            <Briefcase className="w-5 h-5 text-blue-500" /> Invoice Details
+                            <Briefcase className="w-5 h-5 text-primary" /> Invoice Details
                         </h3>
 
                         <div className="grid grid-cols-2 gap-4 mb-4">
@@ -234,7 +234,7 @@ export default function InvoiceGeneratorTool() {
                             <h3 className="font-bold text-lg flex items-center gap-2 text-foreground dark:text-slate-200">
                                 <DollarSign className="w-5 h-5 text-green-500" /> Items
                             </h3>
-                            <button onClick={addItem} className="text-xs flex items-center gap-1 bg-primary/10 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 px-3 py-1 rounded-full font-bold hover:bg-blue-100 dark:hover:bg-blue-900/50">
+                            <button onClick={addItem} className="text-xs flex items-center gap-1 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary px-3 py-1 rounded-full font-bold hover:bg-primary/10 dark:hover:bg-primary/20">
                                 <Plus className="w-3 h-3" /> Add Item
                             </button>
                         </div>
@@ -393,14 +393,14 @@ export default function InvoiceGeneratorTool() {
 
                                 {/* Notes */}
                                 {data.notes && (
-                                    <div className="border-l-4 border-blue-500 bg-primary/10 p-4 rounded-r-lg">
-                                        <h4 className="font-bold text-sm text-blue-700 mb-1">Notes</h4>
-                                        <p className="text-sm text-blue-600 italic">{data.notes}</p>
+                                    <div className="border-l-4 border-primary bg-primary/10 p-4 rounded-r-lg">
+                                        <h4 className="font-bold text-sm text-primary mb-1">Notes</h4>
+                                        <p className="text-sm text-primary italic">{data.notes}</p>
 
                                         {brand && brand.signature && (
-                                            <div className="mt-8 pt-4 border-t border-blue-200 w-48">
+                                            <div className="mt-8 pt-4 border-t border-primary/30 w-48">
                                                 <img src={brand.signature} className="max-h-16 mb-2 object-contain" alt="Signature" />
-                                                <div className="text-xs text-blue-400 font-medium">Authorized Signature</div>
+                                                <div className="text-xs text-primary font-medium">Authorized Signature</div>
                                             </div>
                                         )}
                                     </div>
@@ -505,14 +505,14 @@ export default function InvoiceGeneratorTool() {
 
                     {/* Notes */}
                     {data.notes && (
-                        <div className="border-l-4 border-blue-500 bg-primary/10 p-4 rounded-r-lg">
-                            <h4 className="font-bold text-sm text-blue-700 mb-1">Notes</h4>
-                            <p className="text-sm text-blue-600 italic">{data.notes}</p>
+                        <div className="border-l-4 border-primary bg-primary/10 p-4 rounded-r-lg">
+                            <h4 className="font-bold text-sm text-primary mb-1">Notes</h4>
+                            <p className="text-sm text-primary italic">{data.notes}</p>
 
                             {brand && brand.signature && (
-                                <div className="mt-8 pt-4 border-t border-blue-200 w-48">
+                                <div className="mt-8 pt-4 border-t border-primary/30 w-48">
                                     <img src={brand.signature} className="max-h-16 mb-2 object-contain" alt="Signature" />
-                                    <div className="text-xs text-blue-400 font-medium">Authorized Signature</div>
+                                    <div className="text-xs text-primary font-medium">Authorized Signature</div>
                                 </div>
                             )}
                         </div>

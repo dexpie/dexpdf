@@ -101,7 +101,7 @@ export default function PageNumbersTool() {
         <button
           key={pos.id}
           onClick={() => setPosition(pos.id)}
-          className={`w-full h-full rounded-lg flex items-center justify-center transition-all ${position === pos.id ? 'bg-blue-500 text-white shadow-md scale-110 z-10' : 'bg-card text-muted-foreground hover:bg-card hover:text-muted-foreground hover:shadow-sm'}`}
+          className={`w-full h-full rounded-lg flex items-center justify-center transition-all ${position === pos.id ? 'bg-primary text-primary-foreground shadow-md scale-110 z-10' : 'bg-card text-muted-foreground hover:bg-card hover:text-muted-foreground hover:shadow-sm'}`}
         >
           <pos.icon className="w-5 h-5" />
         </button>
@@ -114,16 +114,16 @@ export default function PageNumbersTool() {
 
       <div className="flex justify-center gap-4 mb-8">
         <button
-          className={`px-6 py-2 rounded-full font-medium transition-all ${!batchMode ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30' : 'bg-secondary text-muted-foreground hover:bg-secondary'}`}
+          className={`px-6 py-2 rounded-full font-medium transition-all ${!batchMode ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25' : 'bg-secondary text-muted-foreground hover:bg-secondary'}`}
           onClick={() => setBatchMode(false)}
         >
-          📄 Single Single
+          Single File
         </button>
         <button
-          className={`px-6 py-2 rounded-full font-medium transition-all ${batchMode ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30' : 'bg-secondary text-muted-foreground hover:bg-secondary'}`}
+          className={`px-6 py-2 rounded-full font-medium transition-all ${batchMode ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25' : 'bg-secondary text-muted-foreground hover:bg-secondary'}`}
           onClick={() => setBatchMode(true)}
         >
-          📚 Batch Process
+          Batch Process
         </button>
       </div>
 
@@ -160,14 +160,14 @@ export default function PageNumbersTool() {
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="grid md:grid-cols-2 gap-8">
 
               <div className="bg-card p-6 rounded-2xl border border-border shadow-sm">
-                <h3 className="font-bold text-foreground mb-6 flex items-center gap-2"><Layout className="w-5 h-5 text-blue-500" /> Position</h3>
+                <h3 className="font-bold text-foreground mb-6 flex items-center gap-2"><Layout className="w-5 h-5 text-primary" /> Position</h3>
                 <PositionSelector />
                 <p className="text-center text-sm text-muted-foreground mt-4 font-medium capitalize">{position.replace('-', ' ')}</p>
               </div>
 
               <div className="flex flex-col gap-6">
                 <div className="bg-card p-6 rounded-2xl border border-border shadow-sm flex-1">
-                  <h3 className="font-bold text-foreground mb-4 flex items-center gap-2"><Hash className="w-5 h-5 text-blue-500" /> Configuration</h3>
+                  <h3 className="font-bold text-foreground mb-4 flex items-center gap-2"><Hash className="w-5 h-5 text-primary" /> Configuration</h3>
 
                   <div className="mb-6">
                     <label className="block text-sm font-bold text-foreground mb-2">Start Number</label>
@@ -175,7 +175,7 @@ export default function PageNumbersTool() {
                       type="number"
                       value={start}
                       onChange={e => setStart(e.target.value)}
-                      className="w-full px-4 py-2 rounded-xl border border-[hsl(var(--hairline)/0.4)] focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all"
+                      className="w-full px-4 py-2 rounded-xl border border-[hsl(var(--hairline)/0.4)] focus:ring-2 focus:ring-ring focus:border-primary outline-none transition-all"
                     />
                   </div>
 

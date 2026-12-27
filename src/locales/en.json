@@ -78,5 +78,12 @@
     },
     "footer": {
         "copyright": "© {{year}} DexPDF browser-first PDF tools"
+    },
+    "meta": {
+        "format": "Format",
+        "no_file_limit": "No file limit",
+        "processing_local": "Runs in your browser — files stay on this device",
+        "processing_mixed": "Local by default, cloud only if you choose it",
+        "processing_server": "Uses your own Gemini API key from the browser"
     }
 }

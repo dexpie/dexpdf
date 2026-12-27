@@ -34,7 +34,7 @@ export default function BrandKit({ isOpen, onClose }) {
                 <div className="bg-slate-900 text-white p-6 flex justify-between items-center">
                     <div>
                         <h2 className="text-2xl font-bold flex items-center gap-3">
-                            <Building2 className="text-blue-400" />
+                            <Building2 className="text-primary" />
                             Brand Identity Kit
                         </h2>
                         <p className="text-muted-foreground text-sm mt-1">Manage your company assets centrally.</p>
@@ -73,7 +73,7 @@ export default function BrandKit({ isOpen, onClose }) {
                                 ) : (
                                     <div
                                         onClick={() => logoInputRef.current?.click()}
-                                        className="h-32 flex flex-col items-center justify-center cursor-pointer text-muted-foreground hover:text-blue-500"
+                                        className="h-32 flex flex-col items-center justify-center cursor-pointer text-muted-foreground hover:text-primary"
                                     >
                                         <ImageIcon className="w-8 h-8 mb-2" />
                                         <span className="text-sm font-medium">Upload Logo</span>
@@ -103,7 +103,7 @@ export default function BrandKit({ isOpen, onClose }) {
                                 ) : (
                                     <div
                                         onClick={() => sigInputRef.current?.click()}
-                                        className="h-32 flex flex-col items-center justify-center cursor-pointer text-muted-foreground hover:text-blue-500"
+                                        className="h-32 flex flex-col items-center justify-center cursor-pointer text-muted-foreground hover:text-primary"
                                     >
                                         <PenTool className="w-8 h-8 mb-2" />
                                         <span className="text-sm font-medium">Upload Signature</span>
@@ -118,7 +118,7 @@ export default function BrandKit({ isOpen, onClose }) {
                         <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-widest border-b border-slate-100 pb-2">Company Details</h3>
                         <div className="grid gap-4">
                             <div className="grid md:grid-cols-2 gap-4">
-                                <div className="flex bg-secondary rounded-lg border border-border px-3 py-2 items-center focus-within:ring-2 ring-blue-500/20 focus-within:border-blue-500 transition-all">
+                                <div className="flex bg-secondary rounded-lg border border-border px-3 py-2 items-center focus-within:ring-2 ring-primary/20 focus-within:border-primary transition-all">
                                     <Building2 className="w-5 h-5 text-muted-foreground mr-3" />
                                     <input
                                         className="bg-transparent border-none outline-none w-full text-foreground placeholder:text-muted-foreground"
@@ -127,7 +127,7 @@ export default function BrandKit({ isOpen, onClose }) {
                                         onChange={(e) => updateBrand({ companyName: e.target.value })}
                                     />
                                 </div>
-                                <div className="flex bg-secondary rounded-lg border border-border px-3 py-2 items-center focus-within:ring-2 ring-blue-500/20 focus-within:border-blue-500 transition-all">
+                                <div className="flex bg-secondary rounded-lg border border-border px-3 py-2 items-center focus-within:ring-2 ring-primary/20 focus-within:border-primary transition-all">
                                     <Globe className="w-5 h-5 text-muted-foreground mr-3" />
                                     <input
                                         className="bg-transparent border-none outline-none w-full text-foreground placeholder:text-muted-foreground"
@@ -139,7 +139,7 @@ export default function BrandKit({ isOpen, onClose }) {
                             </div>
 
                             <div className="grid md:grid-cols-2 gap-4">
-                                <div className="flex bg-secondary rounded-lg border border-border px-3 py-2 items-center focus-within:ring-2 ring-blue-500/20 focus-within:border-blue-500 transition-all">
+                                <div className="flex bg-secondary rounded-lg border border-border px-3 py-2 items-center focus-within:ring-2 ring-primary/20 focus-within:border-primary transition-all">
                                     <Mail className="w-5 h-5 text-muted-foreground mr-3" />
                                     <input
                                         className="bg-transparent border-none outline-none w-full text-foreground placeholder:text-muted-foreground"
@@ -148,7 +148,7 @@ export default function BrandKit({ isOpen, onClose }) {
                                         onChange={(e) => updateBrand({ email: e.target.value })}
                                     />
                                 </div>
-                                <div className="flex bg-secondary rounded-lg border border-border px-3 py-2 items-center focus-within:ring-2 ring-blue-500/20 focus-within:border-blue-500 transition-all">
+                                <div className="flex bg-secondary rounded-lg border border-border px-3 py-2 items-center focus-within:ring-2 ring-primary/20 focus-within:border-primary transition-all">
                                     <Phone className="w-5 h-5 text-muted-foreground mr-3" />
                                     <input
                                         className="bg-transparent border-none outline-none w-full text-foreground placeholder:text-muted-foreground"
@@ -159,7 +159,7 @@ export default function BrandKit({ isOpen, onClose }) {
                                 </div>
                             </div>
 
-                            <div className="flex bg-secondary rounded-lg border border-border px-3 py-2 items-center focus-within:ring-2 ring-blue-500/20 focus-within:border-blue-500 transition-all">
+                            <div className="flex bg-secondary rounded-lg border border-border px-3 py-2 items-center focus-within:ring-2 ring-primary/20 focus-within:border-primary transition-all">
                                 <MapPin className="w-5 h-5 text-muted-foreground mr-3 shrink-0" />
                                 <textarea
                                     className="bg-transparent border-none outline-none w-full text-foreground placeholder:text-muted-foreground resize-none h-20 py-1"

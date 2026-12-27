@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { PDFDocument, rgb } from 'pdf-lib'
 import FilenameInput from '../components/FilenameInput'
 import { getOutputFilename, getDefaultFilename } from '../utils/fileHelpers'
@@ -10,6 +10,9 @@ import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import { Settings, Image as ImageIcon, Type, Grid, CheckCircle, AlertTriangle, Stamp, FileOutput, FileText, Upload, X } from 'lucide-react'
 import ResultPage from '../components/common/ResultPage'
+import { configurePdfWorker } from '../utils/pdfWorker'
+
+configurePdfWorker()
 
 /**
  * WatermarkTool - Add text or image watermarks to PDF
@@ -36,11 +39,6 @@ export default function WatermarkTool() {
   const [thumbnail, setThumbnail] = useState(null)
   const [pageCount, setPageCount] = useState(0)
   const previewRef = useRef(null)
-
-  // Real-time preview
-  useEffect(() => {
-    renderPreview()
-  }, [text, imageDataUrl, opacity, rotation, scale, tiling, mode])
 
   async function handleFileChange(files) {
     setErrorMsg('')
@@ -104,7 +102,7 @@ export default function WatermarkTool() {
     setImageDataUrl(null)
   }
 
-  function drawWatermarkOnCanvas(ctx, width, height) {
+  const drawWatermarkOnCanvas = useCallback((ctx, width, height) => {
     ctx.clearRect(0, 0, width, height)
     ctx.save()
     ctx.globalAlpha = Number(opacity)
@@ -164,9 +162,9 @@ export default function WatermarkTool() {
       }
     }
     ctx.restore()
-  }
+  }, [opacity, rotation, tiling, scale, mode, text, imageDataUrl])
 
-  function renderPreview() {
+  const renderPreview = useCallback(() => {
     const canvas = previewRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
@@ -186,7 +184,12 @@ export default function WatermarkTool() {
     ctx.save()
     drawWatermarkOnCanvas(ctx, w, h)
     ctx.restore()
-  }
+  }, [drawWatermarkOnCanvas])
+
+  // Real-time preview
+  useEffect(() => {
+    renderPreview()
+  }, [renderPreview])
 
   function formatBytes(n) {
     if (n == null) return '-'
@@ -393,7 +396,7 @@ export default function WatermarkTool() {
               : 'bg-secondary text-muted-foreground hover:bg-muted'
           }`}
         >
-          📄 Single File
+          Single File
         </button>
         <button
           onClick={() => setBatchMode(true)}
@@ -403,7 +406,7 @@ export default function WatermarkTool() {
               : 'bg-secondary text-muted-foreground hover:bg-muted'
           }`}
         >
-          🔄 Batch Watermark
+          Batch Watermark
         </button>
       </div>
 
@@ -673,7 +676,7 @@ export default function WatermarkTool() {
               >
                 {busy ? (
                   <>
-                    <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                    <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
                     Applying... {progress}%
                   </>
                 ) : (

@@ -1,7 +1,11 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
-import { FileDiff, ArrowRight, ArrowLeft } from 'lucide-react'
+import { CheckCircle2, FileDiff } from 'lucide-react'
 import * as Diff from 'diff'
+
+const countLines = (parts, predicate) => parts
+    .filter(predicate)
+    .reduce((total, part) => total + part.value.split('\n').filter(Boolean).length, 0)
 
 export default function TextDiffTool() {
     const [oldText, setOldText] = useState('')
@@ -14,10 +18,15 @@ export default function TextDiffTool() {
             return
         }
 
-        const diff = Diff.diffLines(oldText, newText)
-        setDifferences(diff)
-
+        setDifferences(Diff.diffLines(oldText, newText))
     }, [oldText, newText])
+
+    const stats = useMemo(() => ({
+        added: countLines(differences, p => p.added),
+        removed: countLines(differences, p => p.removed),
+    }), [differences])
+
+    const identical = oldText === newText && (oldText !== '' || newText !== '')
 
     return (
         <ToolLayout title="Text Diff" description="Compare two blocks of text to find differences.">
@@ -51,9 +60,12 @@ export default function TextDiffTool() {
                         <div className="flex items-center gap-2 font-bold text-foreground">
                             <FileDiff className="w-5 h-5" /> Comparison Result
                         </div>
-                        <div className="flex gap-4 text-xs font-bold">
-                            <span className="flex items-center gap-1 text-red-500"><div className="w-3 h-3 bg-red-100 border border-red-300 rounded"></div> Removed</span>
-                            <span className="flex items-center gap-1 text-green-600"><div className="w-3 h-3 bg-green-100 border border-green-300 rounded"></div> Added</span>
+                        <div className="flex flex-wrap items-center gap-4 text-xs font-bold">
+                            <span className="flex items-center gap-1 text-red-500"><div className="w-3 h-3 bg-red-100 border border-red-300 rounded"></div> Removed ({stats.removed})</span>
+                            <span className="flex items-center gap-1 text-green-600"><div className="w-3 h-3 bg-green-100 border border-green-300 rounded"></div> Added ({stats.added})</span>
+                            {identical && (
+                                <span className="flex items-center gap-1 text-green-600"><CheckCircle2 className="w-4 h-4" /> Identical</span>
+                            )}
                         </div>
                     </div>
                     <div className="p-0 overflow-auto max-h-[500px] bg-slate-900 text-muted-foreground font-mono text-sm leading-relaxed">

@@ -47,7 +47,7 @@ export default function Features({ tools = [] }) {
         return (
           <section key={key} className="scroll-mt-48" id={key}>
             <h3 className="text-xl font-bold text-foreground mb-6 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+              <span className="w-2 h-2 rounded-full bg-primary"></span>
               {group.title}
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

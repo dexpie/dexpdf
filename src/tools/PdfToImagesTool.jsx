@@ -184,12 +184,12 @@ export default function PdfToImagesTool() {
       <div className="flex flex-col gap-6">
         {errorMsg && (
           <div className="bg-destructive/10 text-red-600 p-4 rounded-xl border border-red-100 flex items-center">
-            ⚠️ {errorMsg}
+            {errorMsg}
           </div>
         )}
         {successMsg && (
           <div className="bg-emerald-500/10 text-green-600 p-4 rounded-xl border border-green-100 flex items-center">
-            ✅ {successMsg}
+            {successMsg}
           </div>
         )}
 
@@ -247,7 +247,7 @@ export default function PdfToImagesTool() {
                 <div className="bg-secondary rounded-2xl border border-border p-6">
                   <div className="flex justify-between items-center mb-4">
                     <span className="text-sm font-medium text-muted-foreground">Select pages to export</span>
-                    <button onClick={toggleAll} className="text-blue-600 text-sm font-medium hover:text-blue-800 flex items-center gap-1">
+                    <button onClick={toggleAll} className="text-primary text-sm font-medium hover:text-primary flex items-center gap-1">
                       <RefreshCcw className="w-3 h-3" /> Toggle All
                     </button>
                   </div>
@@ -259,11 +259,11 @@ export default function PdfToImagesTool() {
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                         onClick={() => toggle(i)}
-                        className={`aspect-[3/4] flex items-center justify-center rounded-lg border-2 transition-all font-medium text-sm relative ${s ? 'bg-primary/10 border-blue-500 text-blue-600' : 'bg-card border-border text-muted-foreground hover:border-blue-300'}`}
+                        className={`aspect-[3/4] flex items-center justify-center rounded-lg border-2 transition-all font-medium text-sm relative ${s ? 'bg-primary/10 border-primary text-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
                       >
                         {i + 1}
                         {s && (
-                          <div className="absolute top-1 right-1 w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center">
+                          <div className="absolute top-1 right-1 w-4 h-4 bg-primary rounded-full flex items-center justify-center">
                             <Check className="w-3 h-3 text-white" />
                           </div>
                         )}

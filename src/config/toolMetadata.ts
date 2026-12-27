@@ -5,7 +5,8 @@ const MIXED_TOOLS = new Set([
   'word2pdf',
   'ppt2pdf',
   'excel2pdf',
-  'ocr',
+  // 'ocr' is intentionally absent: OCR is now 100% local (PaddleOCR in the
+  // browser, Tesseract fallback) with no cloud mode and no server.
 ])
 
 const SERVER_TOOLS = new Set([
@@ -31,6 +32,21 @@ const FORMAT_BY_TOOL: Record<string, string> = {
   'scan-pdf': 'JPG, PNG, camera',
   'qr-code': 'Text, URL, contact',
   'qr-reader': 'Image, camera',
+  'repair-pdf': 'PDF',
+  annotate: 'PDF',
+  'pdf-info': 'PDF',
+  reorder: 'PDF',
+  'csv-to-pdf': 'CSV → PDF',
+  'excel-to-json': 'XLSX → JSON',
+  'data-converter': 'CSV ↔ JSON',
+  'xml-json': 'XML ↔ JSON',
+  'yaml-json': 'YAML ↔ JSON',
+  'image-resizer': 'JPG, PNG, WebP',
+  'image-filter': 'JPG, PNG, WebP',
+  'image-color-picker': 'JPG, PNG, WebP',
+  'blindness-simulator': 'JPG, PNG, WebP',
+  'quiz-generator': 'PDF → Quiz',
+  'meme-generator': 'JPG, PNG → Image',
 }
 
 export function getToolProcessing(toolOrId: { id?: string } | string | null | undefined): ToolProcessing {
@@ -40,27 +56,19 @@ export function getToolProcessing(toolOrId: { id?: string } | string | null | un
   return 'local'
 }
 
-export function getToolFormats(toolOrId: { id?: string } | string | null | undefined) {
+export function getToolFormats(toolOrId: { id?: string; category?: string } | string | null | undefined) {
   const id = typeof toolOrId === 'string' ? toolOrId : toolOrId?.id
-  return FORMAT_BY_TOOL[id || ''] || 'PDF, JPG, PNG, DOCX, XLSX, PPTX'
+  const category = typeof toolOrId === 'string' ? undefined : toolOrId?.category
+  if (FORMAT_BY_TOOL[id || '']) return FORMAT_BY_TOOL[id || '']
+  if (category === 'utilities') return 'Text, code & numbers'
+  if (category === 'create') return 'Text & documents'
+  return 'PDF, JPG, PNG, DOCX, XLSX, PPTX'
 }
 
-export function getToolMaxFileSize(toolOrId: { id?: string } | string | null | undefined) {
+export function getToolMaxFileSize(toolOrId: { id?: string; category?: string } | string | null | undefined) {
+  const category = typeof toolOrId === 'string' ? undefined : toolOrId?.category
+  if (category === 'utilities') return 'No file limit'
   return '50 MB / file'
-}
-
-export function getToolProcessingCopy(toolOrId: { id?: string } | string | null | undefined) {
-  const processing = getToolProcessing(toolOrId)
-
-  if (processing === 'server') {
-    return 'Butuh API key milikmu (BYOK). Teks dikirim langsung dari browser ke Google Gemini dan tidak pernah melewati server DexPDF.'
-  }
-
-  if (processing === 'mixed') {
-    return 'Default 100% Local di browser. Mode Cloud hanya dipakai kalau kamu pilih sendiri, dan filenya akan diunggah ke provider eksternal.'
-  }
-
-  return '100% berjalan di browser. File tidak diunggah ke server DexPDF.'
 }
 
 export function getToolProcessingBadges(toolOrId: { id?: string } | string | null | undefined) {
@@ -70,4 +78,4 @@ export function getToolProcessingBadges(toolOrId: { id?: string } | string | nul
   return ['100% Local']
 }
 
-export const FREE_TIER_LIMIT_COPY = 'Belum ada limit harian yang diberlakukan; batas saat ini 50 MB per file.'
+export const FREE_TIER_LIMIT_COPY = 'No daily limit. Current file limit is 50 MB per file.'

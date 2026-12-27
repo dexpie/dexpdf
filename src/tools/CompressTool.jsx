@@ -189,7 +189,7 @@ export default function CompressTool() {
       triggerConfetti()
       setSuccessMsg(
         compressionMode === 'lossless'
-          ? 'PDF optimized without any quality loss!'
+          ? 'PDF optimized without any quality loss! (Output is not password-protected - re-encrypt it with Protect PDF if needed.)'
           : 'PDF Compressed Successfully! Text pages kept sharp.'
       )
     } catch (err) {
@@ -346,7 +346,7 @@ export default function CompressTool() {
                     </p>
                   )}
                   {compressionMode === 'lossless' && (
-                    <p className="rounded-lg bg-blue-500/10 p-3 text-xs text-blue-700 dark:text-blue-300">
+                    <p className="rounded-lg bg-primary/10 p-3 text-xs text-primary dark:text-primary">
                       Lossless mode rebuilds the PDF structure without touching content. Savings depend on the file.
                     </p>
                   )}
@@ -385,7 +385,7 @@ export default function CompressTool() {
                   >
                     {busy ? (
                       <>
-                        <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                        <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
                         Compressing... {progress}%
                       </>
                     ) : (

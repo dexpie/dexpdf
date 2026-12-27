@@ -1,46 +1,30 @@
-﻿import React, { useState } from 'react'
+﻿import React, { useMemo, useState } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
-import { Code, Copy } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
+import { useCopied } from '../hooks/useCopied'
+
+const escapeHtml = (unsafe) => unsafe
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
+
+// Decode entities via a detached textarea (RCDATA: markup inside stays text,
+// entities are resolved exactly once).
+const decodeHtml = (html) => {
+    const txt = document.createElement('textarea')
+    txt.innerHTML = html
+    return txt.value
+}
 
 export default function HtmlEntityTool() {
     const [input, setInput] = useState('<div class="test">Hello & Welcome</div>')
-    const [escaped, setEscaped] = useState('')
-    const [unescaped, setUnescaped] = useState('')
 
-    const escapeHtml = (unsafe) => {
-        return unsafe
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#039;");
-    }
-
-    const unescapeHtml = (safe) => {
-        const doc = new DOMParser().parseFromString(safe, "text/html");
-        return doc.documentElement.textContent;
-    }
-
-    const handleInput = (val) => {
-        setInput(val)
-        setEscaped(escapeHtml(val))
-        setUnescaped(unescapedHtml(val)) // wait, unescapeHtml logic above relies on browser API which might be tricky if not careful, but DOMParser is fine.
-    }
-
-    // Fix unescape: DOMParser is good but let's use a simpler textarea hack for robustness or stick to replace if we want pure JS
-    // Actually the DOMParser trick is standard.
-
-    // Better Unescape
-    const decodeHtml = (html) => {
-        var txt = document.createElement("textarea");
-        txt.innerHTML = html;
-        return txt.value;
-    }
-
-    React.useEffect(() => {
-        setEscaped(escapeHtml(input))
-        setUnescaped(decodeHtml(input))
-    }, [input])
+    const { escaped, unescaped } = useMemo(() => ({
+        escaped: escapeHtml(input),
+        unescaped: decodeHtml(input),
+    }), [input])
 
     return (
         <ToolLayout title="HTML Entity Encoder" description="Escape/Unescape HTML characters.">
@@ -51,40 +35,50 @@ export default function HtmlEntityTool() {
                         value={input}
                         onChange={e => setInput(e.target.value)}
                         placeholder="<Tag> & Characters..."
-                        className="w-full p-4 bg-secondary border border-border rounded-xl outline-none focus:ring-2 ring-orange-500 font-mono text-sm h-32 resize-none"
+                        className="w-full p-4 bg-secondary border border-border rounded-xl outline-none focus:ring-2 ring-primary font-mono text-sm h-32 resize-none"
                     />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="bg-card rounded-3xl shadow-md border border-border overflow-hidden flex flex-col">
-                        <div className="p-4 bg-orange-50 border-b border-orange-100 flex justify-between items-center">
-                            <span className="font-bold text-orange-600">Escaped (Safe)</span>
-                            <button onClick={() => navigator.clipboard.writeText(escaped)} className="text-muted-foreground hover:text-muted-foreground">
-                                <Copy className="w-4 h-4" />
-                            </button>
-                        </div>
-                        <textarea
-                            value={escaped}
-                            readOnly
-                            className="flex-1 p-4 resize-none outline-none font-mono text-sm text-foreground bg-card h-40"
-                        />
-                    </div>
-
-                    <div className="bg-card rounded-3xl shadow-md border border-border overflow-hidden flex flex-col">
-                        <div className="p-4 bg-primary/10 border-b border-blue-100 flex justify-between items-center">
-                            <span className="font-bold text-blue-600">Unescaped (Raw)</span>
-                            <button onClick={() => navigator.clipboard.writeText(unescaped)} className="text-muted-foreground hover:text-muted-foreground">
-                                <Copy className="w-4 h-4" />
-                            </button>
-                        </div>
-                        <textarea
-                            value={unescaped}
-                            readOnly
-                            className="flex-1 p-4 resize-none outline-none font-mono text-sm text-foreground bg-card h-40"
-                        />
-                    </div>
+                    <EntityPane
+                        title="Escaped (Safe)"
+                        value={escaped}
+                        headerClass="bg-primary/10 border-primary/20"
+                        labelClass="text-primary"
+                    />
+                    <EntityPane
+                        title="Unescaped (Raw)"
+                        value={unescaped}
+                        headerClass="bg-secondary border-border"
+                        labelClass="text-foreground"
+                    />
                 </div>
+
             </div>
         </ToolLayout>
+    )
+}
+
+function EntityPane({ title, value, headerClass, labelClass }) {
+    const { copied, copy } = useCopied()
+    return (
+        <div className="bg-card rounded-3xl shadow-md border border-border overflow-hidden flex flex-col">
+            <div className={`p-4 border-b flex justify-between items-center ${headerClass}`}>
+                <span className={`font-bold ${labelClass}`}>{title}</span>
+                <button
+                    onClick={() => copy(value)}
+                    disabled={!value}
+                    aria-label={copied ? `${title} copied` : `Copy ${title}`}
+                    className="text-muted-foreground hover:text-foreground disabled:opacity-40"
+                >
+                    {copied ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
+                </button>
+            </div>
+            <textarea
+                value={value}
+                readOnly
+                className="flex-1 p-4 resize-none outline-none font-mono text-sm text-foreground bg-card h-40"
+            />
+        </div>
     )
 }

@@ -2,8 +2,42 @@
 import ToolLayout from '../components/common/ToolLayout'
 import { Search, Globe, Server, Activity } from 'lucide-react'
 
-// Record types
+// Record types offered in the picker.
 const TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'SOA', 'PTR']
+
+// DNS record type codes returned by the API (not array indexes!).
+const TYPE_NAMES = {
+    1: 'A', 2: 'NS', 5: 'CNAME', 6: 'SOA', 12: 'PTR', 15: 'MX', 16: 'TXT', 28: 'AAAA',
+}
+
+const STATUS_NAMES = {
+    0: 'NOERROR', 1: 'FORMERR', 2: 'SERVFAIL', 3: 'NXDOMAIN', 4: 'NOTIMP', 5: 'REFUSED',
+}
+
+function RecordList({ records, title }) {
+    if (!records?.length) return null
+    return (
+        <div className="bg-slate-900 rounded-3xl p-6 shadow-xl border border-slate-800 space-y-4">
+            {title && <h3 className="font-bold text-white">{title}</h3>}
+            {records.map((rec, i) => (
+                <div key={i} className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800 last:border-0 last:pb-0">
+                    <div className="flex items-center gap-4">
+                        <div className="min-w-14 h-10 px-2 rounded-full bg-slate-800 flex items-center justify-center text-muted-foreground font-bold text-xs">
+                            {TYPE_NAMES[rec.type] || rec.type}
+                        </div>
+                        <div>
+                            <div className="font-bold text-white break-all">{rec.name}</div>
+                            <div className="text-xs text-slate-400">TTL: {rec.TTL}s</div>
+                        </div>
+                    </div>
+                    <div className="font-mono text-green-400 font-bold break-all">
+                        {rec.data}
+                    </div>
+                </div>
+            ))}
+        </div>
+    )
+}
 
 export default function DnsLookupTool() {
     const [domain, setDomain] = useState('google.com')
@@ -13,19 +47,28 @@ export default function DnsLookupTool() {
     const [error, setError] = useState(null)
 
     const lookup = async () => {
-        if (!domain) return
+        const name = domain.trim()
+        if (!name) {
+            setError('Enter a domain name first.')
+            return
+        }
         setLoading(true)
         setError(null)
         setResults(null)
 
+        const controller = new AbortController()
+        const timeout = setTimeout(() => controller.abort(), 15000)
         try {
-            const res = await fetch(`https://dns.google/resolve?name=${domain}&type=${type}`)
-            if (!res.ok) throw new Error('DNS Query Failed')
-            const data = await res.json()
-            setResults(data)
+            const res = await fetch(
+                `https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${encodeURIComponent(type)}`,
+                { signal: controller.signal },
+            )
+            if (!res.ok) throw new Error(`DNS query failed (HTTP ${res.status})`)
+            setResults(await res.json())
         } catch (e) {
-            setError(e.message)
+            setError(e.name === 'AbortError' ? 'The lookup timed out after 15 seconds. Try again.' : (e.message || 'Lookup failed.'))
         } finally {
+            clearTimeout(timeout)
             setLoading(false)
         }
     }
@@ -52,16 +95,16 @@ export default function DnsLookupTool() {
                     <button
                         onClick={lookup}
                         disabled={loading}
-                        className="px-8 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 disabled:opacity-50 flex items-center gap-2"
+                        className="px-8 py-3 bg-primary text-primary-foreground rounded-xl font-bold hover:bg-primary/90 disabled:opacity-50 flex items-center gap-2"
                     >
-                        {loading ? <Activity className="w-5 h-5 animate-spin" /> : <Search className="w-5 h-5" />}
+                        {loading ? <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span> : <Search className="w-5 h-5" />}
                         Lookup
                     </button>
                 </div>
 
                 {/* Results */}
                 {error && (
-                    <div className="p-4 bg-red-100 text-red-600 rounded-xl font-bold flex items-center gap-2">
+                    <div role="alert" className="p-4 bg-destructive/10 text-destructive rounded-xl font-bold flex items-center gap-2">
                         {error}
                     </div>
                 )}
@@ -71,39 +114,30 @@ export default function DnsLookupTool() {
                         <div className="grid grid-cols-2 gap-4">
                             <div className="bg-card p-4 rounded-xl border border-border shadow-sm">
                                 <div className="text-xs uppercase text-muted-foreground font-bold mb-1">Status</div>
-                                <div className={`font-bold ${results.Status === 0 ? 'text-green-500' : 'text-red-500'}`}>
-                                    {results.Status === 0 ? 'NOERROR' : `Error code ${results.Status}`}
+                                <div className={`font-bold ${results.Status === 0 ? 'text-green-600 dark:text-green-400' : 'text-destructive'}`}>
+                                    {STATUS_NAMES[results.Status] || `Error ${results.Status}`}
+                                    {results.Status === 3 ? ' — domain does not exist' : ''}
                                 </div>
                             </div>
                             <div className="bg-card p-4 rounded-xl border border-border shadow-sm">
                                 <div className="text-xs uppercase text-muted-foreground font-bold mb-1">DoH Provider</div>
-                                <div className="font-bold text-blue-500">Google Public DNS</div>
+                                <div className="font-bold text-primary">Google Public DNS</div>
                             </div>
                         </div>
 
                         {results.Answer ? (
-                            <div className="bg-slate-900 rounded-3xl p-6 shadow-xl border border-slate-800 space-y-4">
-                                {results.Answer.map((rec, i) => (
-                                    <div key={i} className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800 last:border-0 last:pb-0">
-                                        <div className="flex items-center gap-4">
-                                            <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-muted-foreground font-bold">
-                                                {TYPES[rec.type] || rec.type}
-                                            </div>
-                                            <div>
-                                                <div className="font-bold text-white">{rec.name}</div>
-                                                <div className="text-xs text-muted-foreground">TTL: {rec.TTL}s</div>
-                                            </div>
-                                        </div>
-                                        <div className="font-mono text-green-400 font-bold break-all">
-                                            {rec.data}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
+                            <RecordList records={results.Answer} title={`${type} records`} />
                         ) : (
-                            <div className="text-center p-12 bg-secondary text-muted-foreground rounded-3xl font-bold">
-                                No records found.
-                            </div>
+                            <>
+                                <div className="text-center p-8 bg-secondary text-muted-foreground rounded-3xl font-bold">
+                                    {results.Status === 3
+                                        ? 'This domain does not exist (NXDOMAIN).'
+                                        : 'No answer records were returned for this query.'}
+                                </div>
+                                {results.Authority && (
+                                    <RecordList records={results.Authority} title="Authority (zone servers)" />
+                                )}
+                            </>
                         )}
                     </div>
                 )}

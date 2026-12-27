@@ -9,11 +9,11 @@ import { recordToolUse } from '@/utils/toolPreferences'
 const ToolLoading = () => (
   <div className="mx-auto w-full max-w-5xl px-4 py-10 md:px-6">
     <div className="overflow-hidden rounded-[1.75rem] border border-border bg-card shadow-sm">
-      <div className="h-44 animate-pulse bg-gradient-to-br from-blue-100 via-blue-50 to-card dark:from-blue-950/40 dark:via-card" />
+      <div className="h-44 animate-pulse bg-gradient-to-br from-primary/15 via-primary/5 to-card" />
       <div className="space-y-4 p-6 md:p-8">
         <div className="h-5 w-44 animate-pulse rounded-full bg-secondary" />
         <div className="h-28 animate-pulse rounded-2xl bg-secondary" />
-        <div className="h-12 animate-pulse rounded-xl bg-blue-500/15" />
+        <div className="h-12 animate-pulse rounded-xl bg-primary/15" />
       </div>
     </div>
   </div>
@@ -192,10 +192,10 @@ class ToolRuntimeBoundary extends Component {
           <h1 className="mt-5 text-2xl font-black text-foreground">This tool hit an unexpected error</h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">Your original file was not changed. Retry the tool, or return to the library and choose another workflow.</p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <button onClick={this.retry} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white hover:bg-blue-700">
+            <button type="button" onClick={this.retry} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
               <RefreshCw className="h-4 w-4" /> Retry tool
             </button>
-            <button onClick={this.props.onClose} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-background px-5 text-sm font-bold text-foreground hover:border-primary/30">
+            <button type="button" onClick={this.props.onClose} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-background px-5 text-sm font-bold text-foreground hover:border-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <ArrowLeft className="h-4 w-4" /> All tools
             </button>
           </div>
@@ -225,7 +225,7 @@ export default function ToolContainer({ toolId, onClose }) {
           <AlertTriangle className="mx-auto h-10 w-10 text-amber-500" />
           <h1 className="mt-4 text-2xl font-black text-foreground">Tool unavailable</h1>
           <p className="mt-2 text-sm text-muted-foreground">{tool?.title || toolId} is not connected to a runnable component yet.</p>
-          <button onClick={onClose} className="mt-6 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700">Back to all tools</button>
+          <button type="button" onClick={onClose} className="mt-6 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">Back to all tools</button>
         </div>
       </div>
     )

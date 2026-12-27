@@ -1,15 +1,18 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
-import { Link2, Copy, ArrowRight } from 'lucide-react'
+import { Check, Copy, ArrowRight } from 'lucide-react'
 import slugify from 'slugify'
+import { useCopied } from '../hooks/useCopied'
 
 export default function SlugGeneratorTool() {
     const [input, setInput] = useState('Hello World! This is a test string 123.')
     const [slug, setSlug] = useState('')
+    const { copied, copy, resetCopied } = useCopied()
 
-    React.useEffect(() => {
+    useEffect(() => {
         setSlug(slugify(input, { lower: true, strict: true }))
-    }, [input])
+        resetCopied()
+    }, [input, resetCopied])
 
     return (
         <ToolLayout title="Slug Generator" description="Convert text into SEO-friendly URL slugs.">
@@ -27,15 +30,16 @@ export default function SlugGeneratorTool() {
                     <ArrowRight className="w-8 h-8 text-muted-foreground animate-bounce" />
                 </div>
 
-                <div className="bg-blue-600 p-8 rounded-3xl shadow-xl flex flex-col items-center gap-4">
-                    <div className="font-mono text-2xl text-white font-bold break-all text-center">
-                        {slug}
+                <div className="bg-primary p-8 rounded-3xl shadow-xl flex flex-col items-center gap-4">
+                    <div className="font-mono text-2xl text-primary-foreground font-bold break-all text-center">
+                        {slug || '—'}
                     </div>
                     <button
-                        onClick={() => navigator.clipboard.writeText(slug)}
-                        className="px-6 py-2 bg-card/20 hover:bg-card/30 text-white rounded-full font-bold text-sm transition-colors flex items-center gap-2"
+                        onClick={() => copy(slug)}
+                        disabled={!slug}
+                        className="px-6 py-2 bg-card/20 hover:bg-card/30 text-primary-foreground rounded-full font-bold text-sm transition-colors flex items-center gap-2 disabled:opacity-50"
                     >
-                        <Copy className="w-4 h-4" /> Copy Slug
+                        {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copied ? 'Copied!' : 'Copy Slug'}
                     </button>
                 </div>
 

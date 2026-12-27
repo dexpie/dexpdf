@@ -1,10 +1,12 @@
 'use client'
 import React, { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, usePathname } from 'next/navigation'
 import { FileText, Image as ImageIcon, Upload } from 'lucide-react'
+import { stageFiles, STAGED_FILES_EVENT } from '@/utils/stagedFiles'
 
 export default function GlobalDropZone() {
     const router = useRouter()
+    const pathname = usePathname()
     const [isDragging, setIsDragging] = useState(false)
     const [dragType, setDragType] = useState(null)
 
@@ -39,18 +41,26 @@ export default function GlobalDropZone() {
             setIsDragging(false)
             setDragType(null)
 
-            // Auto-route based on file type
+            // Auto-route based on file type, and hand the actual files to the
+            // target tool so the drop is not lost on navigation.
             const files = e.dataTransfer.files
             if (files && files.length > 0) {
                 const file = files[0]
+                let route = null
                 if (file.type === 'application/pdf') {
-                    if (files.length > 1) {
-                        router.push('/merge')
-                    } else {
-                        router.push('/compress')
-                    }
+                    route = files.length > 1 ? '/merge' : '/compress'
                 } else if (file.type.startsWith('image/')) {
-                    router.push('/imgs2pdf')
+                    route = '/imgs2pdf'
+                }
+                if (route) {
+                    stageFiles(Array.from(files))
+                    // Only notify a live dropzone when staying on the same page;
+                    // on navigation the target dropzone consumes the stash on mount.
+                    if (route === pathname) {
+                        window.dispatchEvent(new CustomEvent(STAGED_FILES_EVENT))
+                    } else {
+                        router.push(route)
+                    }
                 }
             }
         }
@@ -64,7 +74,7 @@ export default function GlobalDropZone() {
             window.removeEventListener('dragleave', handleDragLeave)
             window.removeEventListener('drop', handleDrop)
         }
-    }, [router])
+    }, [router, pathname])
 
     if (!isDragging) return null
 
@@ -75,7 +85,7 @@ export default function GlobalDropZone() {
                     {dragType === 'pdf' ? (
                         <FileText className="w-8 h-8 text-red-500" />
                     ) : dragType === 'image' ? (
-                        <ImageIcon className="w-8 h-8 text-blue-500" />
+                        <ImageIcon className="w-8 h-8 text-primary" />
                     ) : (
                         <Upload className="w-8 h-8 text-muted-foreground" />
                     )}
@@ -83,12 +93,12 @@ export default function GlobalDropZone() {
                 <h2 className="text-xl font-bold text-foreground mb-2">
                     {dragType === 'pdf' ? 'Drop your PDF here' :
                      dragType === 'image' ? 'Drop image to convert' :
-                     'Drop your file here'}
+                     'Only PDF or images supported'}
                 </h2>
                 <p className="text-sm text-muted-foreground">
                     {dragType === 'pdf' ? 'We\'ll open the best tool for your file' :
                      dragType === 'image' ? 'Convert to PDF instantly' :
-                     'Release to process your file'}
+                     'Only PDF and image files can be dropped here'}
                 </p>
             </div>
         </div>

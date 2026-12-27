@@ -108,9 +108,9 @@ export default function HomeClient() {
             </h1>
 
             <p className="mt-6 max-w-lg font-serif text-lg leading-8 text-muted-foreground md:text-xl">
-              {TOOLS.length} PDF and QR tools that run entirely in your browser.
-              No uploads, no accounts, no waiting rooms. Your documents are
-              processed on this device and nowhere else.
+              {TOOLS.length} tools for PDFs, QR codes, text, code, and everyday
+              calculations — all entirely in your browser. No uploads, no accounts,
+              no waiting rooms. Your files are processed on this device and nowhere else.
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-3">

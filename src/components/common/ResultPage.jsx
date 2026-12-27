@@ -254,7 +254,7 @@ export default function ResultPage({
           <div className="bg-secondary rounded-xl border border-border p-4 flex items-center justify-center min-h-[200px]">
             {loadingPreview ? (
               <div className="flex flex-col items-center gap-3 text-muted-foreground">
-                <div className="w-8 h-8 border-2 border-muted-foreground/30 border-primary rounded-full animate-spin" />
+                <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
                 <span className="text-sm">Generating preview...</span>
               </div>
             ) : previewUrl ? (

@@ -1,7 +1,8 @@
 ﻿import React, { useState } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
+import AiModelSelect from '../components/common/AiModelSelect'
 import FileDropZone from '../components/common/FileDropZone'
-import { Brain, Check, FileText, Download, Share2, RefreshCw } from 'lucide-react'
+import { Brain, Check, FileText, Download, Share2, RefreshCw, AlertTriangle } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { triggerConfetti } from '../utils/confetti'
 import * as pdfjsLib from 'pdfjs-dist'
@@ -38,13 +39,47 @@ const ApiKeyModal = ({ onSave, onClose }) => {
                     Save & Continue
                 </button>
                 <div className="mt-4 text-center">
-                    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" className="text-xs text-blue-500 hover:underline">
+                    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">
                         Get a free API Key here
                     </a>
                 </div>
             </div>
         </div>
     )
+}
+
+// Validates AI-produced quiz JSON and shuffles options so the correct
+// answer is not biased to a fixed position. Questions whose correct index
+// does not point at a surviving option are dropped.
+function normalizeQuiz(json) {
+    const rawQuestions = Array.isArray(json?.questions) ? json.questions : []
+    const questions = []
+
+    for (const q of rawQuestions) {
+        const text = String(q?.text || q?.question || '').trim()
+        if (!text) continue
+        const pairs = (Array.isArray(q?.options) ? q.options : [])
+            .map((opt, origIdx) => ({ text: String(opt ?? '').trim(), origIdx }))
+            .filter(p => p.text)
+        if (pairs.length < 2) continue
+        if (!pairs.some(p => p.origIdx === q.correct)) continue
+
+        // Fisher-Yates shuffle, tracking where the correct option lands.
+        const shuffled = [...pairs]
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1))
+            ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+        }
+        questions.push({
+            id: questions.length + 1,
+            text,
+            options: shuffled.map(p => p.text),
+            correct: shuffled.findIndex(p => p.origIdx === q.correct),
+        })
+    }
+
+    if (!questions.length) return null
+    return { title: String(json?.title || 'Quiz').trim() || 'Quiz', questions }
 }
 
 export default function QuizGeneratorTool() {
@@ -54,6 +89,7 @@ export default function QuizGeneratorTool() {
     const [selectedAnswers, setSelectedAnswers] = useState({})
     const [score, setScore] = useState(null)
     const [apiKey, setApiKey] = useState('')
+    const [errorMsg, setErrorMsg] = useState('')
     const [showKeyModal, setShowKeyModal] = useState(false)
 
     React.useEffect(() => {
@@ -83,23 +119,43 @@ export default function QuizGeneratorTool() {
         }
 
         setGenerating(true)
+        setErrorMsg('')
         try {
             // 1. Extract Text
             const buffer = await file.arrayBuffer()
             const pdf = await pdfjsLib.getDocument({ data: buffer }).promise
             let fullText = ''
-            const maxPages = Math.min(pdf.numPages, 10) // Limit to 10 pages for speed
-            for (let i = 1; i <= maxPages; i++) {
+            // Sample up to 20 pages evenly across the document so long PDFs
+            // are covered beyond their first pages.
+            const totalPages = pdf.numPages
+            const pageIndexes = []
+            if (totalPages <= 20) {
+                for (let i = 1; i <= totalPages; i++) pageIndexes.push(i)
+            } else {
+                const step = totalPages / 20
+                for (let k = 0; k < 20; k++) pageIndexes.push(Math.min(totalPages, Math.floor(k * step) + 1))
+            }
+            for (const i of pageIndexes) {
                 const page = await pdf.getPage(i)
                 const textContent = await page.getTextContent()
-                const pageText = textContent.items.map(item => item.str).join(' ')
+                let pageText = ''
+                let lastY = null
+                for (const item of textContent.items) {
+                    if (!item.str) continue
+                    const y = item.transform?.[5]
+                    if (lastY !== null && typeof y === 'number' && Math.abs(y - lastY) > 2) pageText += '\n'
+                    else if (pageText && !pageText.endsWith('\n') && !pageText.endsWith(' ') && !item.str.startsWith(' ')) pageText += ' '
+                    pageText += item.str
+                    if (item.hasEOL) pageText += '\n'
+                    if (typeof y === 'number') lastY = y
+                }
                 fullText += pageText + '\n'
             }
 
             // 2. Generate Quiz with Gemini
             const prompt = `
             You are a teacher. Create a multiple choice quiz based on the following text.
-            Text Content: """${fullText.slice(0, 50000)}"""
+            Text Content: """${fullText.slice(0, 80000)}"""
 
             Output a JSON object with this exact structure:
             {
@@ -117,12 +173,16 @@ export default function QuizGeneratorTool() {
             `
 
             const json = await generateJSON(apiKey, prompt)
-            setQuiz(json)
+            const normalized = normalizeQuiz(json)
+            if (!normalized) {
+                throw new Error('The AI response did not contain valid questions. Try generating again or use a different document.')
+            }
+            setQuiz(normalized)
             triggerConfetti()
 
         } catch (error) {
             console.error("Quiz Generation Error:", error)
-            alert("Failed to generate quiz. Please check your API usage or try a different file.")
+            setErrorMsg("Failed to generate quiz. Please check your API usage or try a different file.")
             if (error.message?.includes('400') || error.message?.includes('401')) {
                 setStoredApiKey('')
                 setApiKey('')
@@ -133,6 +193,13 @@ export default function QuizGeneratorTool() {
     }
 
     const checkAnswers = () => {
+        if (!quiz) return
+        const unanswered = quiz.questions.filter((_, i) => selectedAnswers[i] === undefined).length
+        if (unanswered > 0) {
+            setErrorMsg(`Answer all questions first (${unanswered} remaining).`)
+            return
+        }
+        setErrorMsg('')
         let correctCount = 0
         quiz.questions.forEach((q, i) => {
             if (selectedAnswers[i] === q.correct) correctCount++
@@ -169,10 +236,18 @@ export default function QuizGeneratorTool() {
                         <div className="p-8">
                             {!quiz ? (
                                 <div className="text-center py-10">
+                                    {errorMsg && (
+                                        <div role="alert" className="mx-auto mb-6 flex max-w-md items-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-left text-sm font-semibold text-destructive">
+                                            <AlertTriangle className="h-4 w-4 shrink-0" /> {errorMsg}
+                                        </div>
+                                    )}
                                     <h3 className="text-2xl font-bold text-foreground dark:text-slate-200 mb-4">Ready to test your knowledge?</h3>
                                     <p className="text-muted-foreground dark:text-muted-foreground mb-8 max-w-md mx-auto">
                                         Our AI will analyze the document and generate multiple choice questions to help you study.
                                     </p>
+                                    <div className="max-w-xs mx-auto mb-6 text-left">
+                                        <AiModelSelect />
+                                    </div>
                                     <button
                                         onClick={generateQuiz}
                                         disabled={generating}
@@ -180,7 +255,7 @@ export default function QuizGeneratorTool() {
                                     >
                                         {generating ? (
                                             <span className="flex items-center gap-2">
-                                                <RefreshCw className="w-5 h-5 animate-spin" /> Generating...
+                                                <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span> Generating...
                                             </span>
                                         ) : (
                                             "Generate Quiz"
@@ -216,7 +291,7 @@ export default function QuizGeneratorTool() {
                                                     return (
                                                         <button
                                                             key={oIdx}
-                                                            onClick={() => !score && setSelectedAnswers(prev => ({ ...prev, [qIdx]: oIdx }))}
+                                                            onClick={() => { if (!score) { setSelectedAnswers(prev => ({ ...prev, [qIdx]: oIdx })); setErrorMsg('') } }}
                                                             className={className}
                                                             disabled={!!score}
                                                         >

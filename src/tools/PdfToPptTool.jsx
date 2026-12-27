@@ -137,16 +137,16 @@ export default function PdfToPptTool() {
       {/* Mode Switcher */}
       <div className="flex justify-center gap-4 mb-8">
         <button
-          className={`px-6 py-2 rounded-full font-medium transition-all ${!batchMode ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30' : 'bg-secondary text-muted-foreground hover:bg-secondary'}`}
+          className={`px-6 py-2 rounded-full font-medium transition-all ${!batchMode ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25' : 'bg-secondary text-muted-foreground hover:bg-secondary'}`}
           onClick={() => setBatchMode(false)}
         >
-          📄 Single File
+          Single File
         </button>
         <button
-          className={`px-6 py-2 rounded-full font-medium transition-all ${batchMode ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30' : 'bg-secondary text-muted-foreground hover:bg-secondary'}`}
+          className={`px-6 py-2 rounded-full font-medium transition-all ${batchMode ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25' : 'bg-secondary text-muted-foreground hover:bg-secondary'}`}
           onClick={() => setBatchMode(true)}
         >
-          🔄 Batch Convert
+          Batch Convert
         </button>
       </div>
 
@@ -195,7 +195,7 @@ export default function PdfToPptTool() {
 
                 <div className="bg-secondary p-4 rounded-xl w-full max-w-md border border-border">
                   <div className="flex items-start gap-3">
-                    <MonitorPlay className="w-5 h-5 text-blue-500 mt-1" />
+                    <MonitorPlay className="w-5 h-5 text-primary mt-1" />
                     <div className="text-left">
                       <h4 className="font-semibold text-foreground text-sm">Visual Preservation Mode</h4>
                       <p className="text-xs text-muted-foreground mt-1">

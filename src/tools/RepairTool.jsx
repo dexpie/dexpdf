@@ -78,7 +78,7 @@ export default function RepairTool() {
                         {/* Status Header */}
                         <div className={`p-8 text-center ${status === 'success' ? 'bg-emerald-500/10' : status === 'error' ? 'bg-destructive/10' : 'bg-primary/10'}`}>
                             {status === 'repairing' && (
-                                <RefreshCw className="w-16 h-16 mx-auto text-blue-500 animate-spin mb-4" />
+                                <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
                             )}
                             {status === 'success' && (
                                 <CheckCircle className="w-16 h-16 mx-auto text-green-500 mb-4" />

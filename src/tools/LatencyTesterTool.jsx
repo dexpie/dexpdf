@@ -10,28 +10,48 @@ const TARGETS = [
     { name: 'BBC (UK)', url: 'https://www.bbc.co.uk' },
 ]
 
+async function probeOnce(url) {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 15000)
+    const start = performance.now()
+    try {
+        // no-cors allows timing opaque responses without CORS errors.
+        await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: controller.signal })
+        return performance.now() - start
+    } finally {
+        clearTimeout(timeout)
+    }
+}
+
+const median = (values) => {
+    const sorted = [...values].sort((a, b) => a - b)
+    const mid = Math.floor(sorted.length / 2)
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+}
+
 export default function LatencyTesterTool() {
     const [results, setResults] = useState({})
     const [testing, setTesting] = useState(false)
 
     const runTest = async () => {
         setTesting(true)
-        setResults({})
+        setResults(Object.fromEntries(TARGETS.map(t => [t.name, 'Running...'])))
 
-        for (const target of TARGETS) {
-            setResults(prev => ({ ...prev, [target.name]: 'Running...' }))
-
-            const start = performance.now()
-            try {
-                // We use no-cors to allow fetching opaque resources just for timing
-                await fetch(target.url, { mode: 'no-cors', cache: 'no-store' })
-                const end = performance.now()
-                const latency = Math.round(end - start)
-                setResults(prev => ({ ...prev, [target.name]: latency }))
-            } catch (e) {
-                setResults(prev => ({ ...prev, [target.name]: 'Error' }))
+        // Three probes per target (median reported); targets run in parallel.
+        await Promise.all(TARGETS.map(async (target) => {
+            const samples = []
+            for (let i = 0; i < 3; i += 1) {
+                try {
+                    samples.push(await probeOnce(target.url))
+                } catch {
+                    // Probe failed; other samples may still succeed.
+                }
             }
-        }
+            setResults(prev => ({
+                ...prev,
+                [target.name]: samples.length ? Math.round(median(samples)) : 'Error',
+            }))
+        }))
         setTesting(false)
     }
 
@@ -41,9 +61,9 @@ export default function LatencyTesterTool() {
                 <button
                     onClick={runTest}
                     disabled={testing}
-                    className="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold text-xl hover:bg-blue-500 disabled:opacity-50 transition-all shadow-lg active:scale-95 flex justify-center items-center gap-2"
+                    className="w-full py-4 bg-primary text-primary-foreground rounded-2xl font-bold text-xl hover:bg-primary/90 disabled:opacity-50 transition-all shadow-lg active:scale-95 flex justify-center items-center gap-2"
                 >
-                    <Activity className={`w-6 h-6 ${testing ? 'animate-spin' : ''}`} />
+                    <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
                     {testing ? 'Testing...' : 'Start Latency Test'}
                 </button>
 
@@ -61,7 +81,7 @@ export default function LatencyTesterTool() {
                                 {results[target.name] === undefined ? (
                                     <span className="text-muted-foreground">-</span>
                                 ) : results[target.name] === 'Running...' ? (
-                                    <span className="text-blue-500 animate-pulse">Pinging...</span>
+                                    <span className="text-primary animate-pulse">Pinging...</span>
                                 ) : results[target.name] === 'Error' ? (
                                     <span className="text-red-500">Failed</span>
                                 ) : (
@@ -78,8 +98,10 @@ export default function LatencyTesterTool() {
                     ))}
                 </div>
 
-                <div className="text-center text-xs text-muted-foreground max-w-sm mx-auto">
-                    * Measures Time-To-First-Byte (TTFB) + Transfer for opaque responses. accuracy depends on network conditions.
+                <div className="text-center text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
+                    Median of 3 HTTPS requests per target (first response byte, including
+                    connection setup). This is browser-measured HTTP latency — not ICMP
+                    ping — so values depend on your network, DNS, and each server.
                 </div>
             </div>
         </ToolLayout>

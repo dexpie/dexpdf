@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
-import { Keyboard, Command, ArrowUp } from 'lucide-react'
+import { Keyboard } from 'lucide-react'
+
+const TRAPPED_KEYS = new Set([
+    'Tab', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12',
+])
 
 export default function KeycodeInfoTool() {
     const [event, setEvent] = useState(null)
@@ -8,8 +13,18 @@ export default function KeycodeInfoTool() {
 
     useEffect(() => {
         const handleKeyDown = (e) => {
-            // Prevent default for some common keys to allow testing without side effects
-            if (['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12'].includes(e.key)) {
+            // Do not hijack typing in inputs/textareas elsewhere on the page.
+            const target = e.target
+            const isEditable = target instanceof HTMLElement && (
+                target.tagName === 'INPUT'
+                || target.tagName === 'TEXTAREA'
+                || target.tagName === 'SELECT'
+                || target.isContentEditable
+            )
+            if (isEditable) return
+
+            // Keep the page from scrolling / focus from leaving while testing.
+            if (TRAPPED_KEYS.has(e.key)) {
                 e.preventDefault()
             }
 
@@ -36,9 +51,9 @@ export default function KeycodeInfoTool() {
         <ToolLayout title="Keycode Info" description="Press any key to see its code and event details.">
             <div className="max-w-4xl mx-auto flex flex-col gap-8">
                 {!event ? (
-                    <div className="h-64 flex flex-col items-center justify-center bg-slate-900 rounded-3xl border border-slate-800 shadow-2xl animate-pulse">
+                    <div className="h-64 flex flex-col items-center justify-center bg-slate-900 rounded-3xl border border-slate-800 shadow-2xl">
                         <div className="p-6 bg-slate-800 rounded-2xl mb-4">
-                            <Keyboard className="w-12 h-12 text-blue-400" />
+                            <Keyboard className="dex-wiggle w-12 h-12 text-primary" />
                         </div>
                         <h2 className="text-2xl font-bold text-white">Press any key</h2>
                         <p className="text-muted-foreground">to visualize event data</p>
@@ -50,7 +65,8 @@ export default function KeycodeInfoTool() {
                             <div className="text-8xl md:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 mb-2">
                                 {event.keyCode}
                             </div>
-                            <div className="text-2xl font-bold text-white mb-8">{event.key === ' ' ? 'Space' : event.key}</div>
+                            <div className="text-2xl font-bold text-white mb-2 break-all">{event.key === ' ' ? 'Space' : event.key}</div>
+                            <p className="text-xs text-slate-400 font-bold mb-8">keyCode/which are deprecated — prefer event.code (e.g. {event.code || '—'}) in new code.</p>
 
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full">
                                 <KeyDetail label="event.key" value={event.key} />
@@ -73,7 +89,7 @@ export default function KeycodeInfoTool() {
                             <h3 className="font-bold text-muted-foreground uppercase text-xs mb-4">Recent Keys</h3>
                             <div className="flex gap-2 overflow-x-auto pb-2">
                                 {history.map((h, i) => (
-                                    <div key={i} className={`flex-shrink-0 w-16 h-16 rounded-xl flex items-center justify-center font-bold text-lg border ${i === 0 ? 'bg-blue-600 text-white border-blue-600 shadow-md transform scale-105' : 'bg-secondary text-muted-foreground border-border'}`}>
+                                    <div key={i} className={`flex-shrink-0 w-16 h-16 rounded-xl flex items-center justify-center font-bold text-lg border ${i === 0 ? 'bg-primary text-primary-foreground border-primary shadow-md transform scale-105' : 'bg-secondary text-muted-foreground border-border'}`}>
                                         {h.key === ' ' ? '␣' : h.key}
                                     </div>
                                 ))}

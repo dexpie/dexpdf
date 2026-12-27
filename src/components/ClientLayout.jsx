@@ -78,7 +78,6 @@ export default function ClientLayout({ children }) {
                 tools={tools}
                 isOpen={showCommandPalette}
                 onClose={() => setShowCommandPalette(false)}
-                onSelect={() => setShowCommandPalette(false)}
             />
 
             {children}

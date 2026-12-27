@@ -151,7 +151,7 @@ export default function SmartOrganizeTool() {
                                     {/* Category */}
                                     <div className="col-span-3">
                                         <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${item.category === 'Finance' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' :
-                                                item.category === 'Legal' ? 'bg-primary/10 text-blue-600 border-blue-100' :
+                                                item.category === 'Legal' ? 'bg-primary/10 text-primary border-primary/20' :
                                                     item.category === 'Personal' ? 'bg-purple-50 text-purple-600 border-purple-100' :
                                                         'bg-secondary text-muted-foreground border-border'
                                             }`}>
@@ -165,7 +165,7 @@ export default function SmartOrganizeTool() {
 
                         {files.length > analyzedFiles.length && (
                             <div className="p-8 flex justify-center text-muted-foreground">
-                                <RefreshCw className="w-6 h-6 animate-spin" />
+                                <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
                             </div>
                         )}
                     </div>

@@ -7,13 +7,13 @@ export default function HowItWorks() {
             icon: UploadCloud,
             title: 'Upload your files',
             desc: 'Files are safely uploaded over an encrypted connection. Files stay secure and private.',
-            color: 'bg-blue-100 text-blue-600'
+            color: 'bg-primary/10 text-primary'
         },
         {
             icon: Settings,
             title: 'Select tools',
             desc: 'Crop, merge, rotate, or convert your files with our easy-to-use interface.',
-            color: 'bg-blue-100 text-blue-600'
+            color: 'bg-primary/10 text-primary'
         },
         {
             icon: Download,

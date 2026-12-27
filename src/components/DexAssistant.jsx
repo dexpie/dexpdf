@@ -56,7 +56,7 @@ export default function DexAssistant() {
             {/* Floating Button - simple, no scale effects */}
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="fixed bottom-24 md:bottom-6 right-6 w-14 h-14 bg-blue-600 rounded-full shadow-lg flex items-center justify-center text-white z-50 hover:bg-blue-700 transition-colors"
+                className="fixed bottom-24 md:bottom-6 right-6 w-14 h-14 bg-primary rounded-full shadow-lg flex items-center justify-center text-primary-foreground z-50 hover:bg-primary/90 transition-colors"
             >
                 {isOpen ? <X className="w-6 h-6" /> : <Bot className="w-8 h-8" />}
             </button>
@@ -85,7 +85,7 @@ export default function DexAssistant() {
                             <div className={`
                                 max-w-[80%] px-4 py-2.5 rounded-2xl text-sm font-medium
                                 ${m.role === 'user'
-                                    ? 'bg-blue-600 text-white rounded-br-none shadow-sm'
+                                    ? 'bg-primary text-primary-foreground rounded-br-none shadow-sm'
                                     : 'bg-secondary text-foreground rounded-bl-none border border-border shadow-sm'}
                             `}>
                                 {m.thinking ? (
@@ -110,7 +110,7 @@ export default function DexAssistant() {
                             onChange={(e) => setInput(e.target.value)}
                             onKeyDown={handleKeyDown}
                             placeholder="Ask Dex..."
-                            className="w-full bg-secondary rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10"
+                            className="w-full bg-secondary rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring pr-10"
                         />
                         <button
                             onClick={startListening}
@@ -122,7 +122,7 @@ export default function DexAssistant() {
                     <button
                         onClick={handleSend}
                         disabled={!input.trim()}
-                        className="bg-blue-600 text-white p-2.5 rounded-xl hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                        className="bg-primary text-primary-foreground p-2.5 rounded-xl hover:bg-primary/90 disabled:opacity-50 transition-colors"
                     >
                         <Send className="w-5 h-5" />
                     </button>

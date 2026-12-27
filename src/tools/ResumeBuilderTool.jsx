@@ -141,7 +141,7 @@ export default function ResumeBuilderTool() {
                     <div className="bg-card dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-border dark:border-slate-700">
                         <div className="flex justify-between items-center mb-4">
                             <h3 className="font-bold text-lg flex items-center gap-2 text-foreground dark:text-slate-200"><Briefcase className="w-5 h-5" /> Experience</h3>
-                            <button onClick={addExp} className="btn-sm bg-primary/10 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-full px-3 py-1 flex items-center gap-1 text-xs font-bold">
+                            <button onClick={addExp} className="btn-sm bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-full px-3 py-1 flex items-center gap-1 text-xs font-bold">
                                 <Plus className="w-3 h-3" /> Add
                             </button>
                         </div>
@@ -167,7 +167,7 @@ export default function ResumeBuilderTool() {
                     <div className="bg-card dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-border dark:border-slate-700">
                         <div className="flex justify-between items-center mb-4">
                             <h3 className="font-bold text-lg flex items-center gap-2 text-foreground dark:text-slate-200"><GraduationCap className="w-5 h-5" /> Education</h3>
-                            <button onClick={addEdu} className="btn-sm bg-primary/10 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-full px-3 py-1 flex items-center gap-1 text-xs font-bold">
+                            <button onClick={addEdu} className="btn-sm bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary hover:bg-primary/10 dark:hover:bg-primary/20 rounded-full px-3 py-1 flex items-center gap-1 text-xs font-bold">
                                 <Plus className="w-3 h-3" /> Add
                             </button>
                         </div>
@@ -202,10 +202,10 @@ export default function ResumeBuilderTool() {
                     {/* Controls */}
                     <div className="bg-card dark:bg-slate-800 p-6 rounded-2xl shadow-lg border border-border dark:border-slate-700">
                         <div className="flex gap-4 mb-6">
-                            <button onClick={() => setLayout('modern')} className={`flex-1 p-3 rounded-xl border-2 font-bold text-sm transition-all ${layout === 'modern' ? 'border-blue-500 bg-primary/10 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400' : 'border-border dark:border-slate-700 hover:border-[hsl(var(--hairline)/0.4)] dark:hover:border-slate-600 text-muted-foreground dark:text-muted-foreground'}`}>
+                            <button onClick={() => setLayout('modern')} className={`flex-1 p-3 rounded-xl border-2 font-bold text-sm transition-all ${layout === 'modern' ? 'border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary' : 'border-border dark:border-slate-700 hover:border-[hsl(var(--hairline)/0.4)] dark:hover:border-slate-600 text-muted-foreground dark:text-muted-foreground'}`}>
                                 Modern
                             </button>
-                            <button onClick={() => setLayout('classic')} className={`flex-1 p-3 rounded-xl border-2 font-bold text-sm transition-all ${layout === 'classic' ? 'border-blue-500 bg-primary/10 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400' : 'border-border dark:border-slate-700 hover:border-[hsl(var(--hairline)/0.4)] dark:hover:border-slate-600 text-muted-foreground dark:text-muted-foreground'}`}>
+                            <button onClick={() => setLayout('classic')} className={`flex-1 p-3 rounded-xl border-2 font-bold text-sm transition-all ${layout === 'classic' ? 'border-primary bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary' : 'border-border dark:border-slate-700 hover:border-[hsl(var(--hairline)/0.4)] dark:hover:border-slate-600 text-muted-foreground dark:text-muted-foreground'}`}>
                                 Classic
                             </button>
                         </div>
@@ -269,7 +269,7 @@ function ModernLayout({ data }) {
             <div className="w-1/3 bg-slate-800 text-white p-8">
                 <div className="mb-8">
                     <h1 className="text-2xl font-bold mb-2 uppercase tracking-wider">{data.personal.name}</h1>
-                    <p className="text-blue-300 font-medium">{data.personal.title}</p>
+                    <p className="text-primary font-medium">{data.personal.title}</p>
                 </div>
 
                 <div className="space-y-4 text-sm text-muted-foreground mb-8">
@@ -315,7 +315,7 @@ function ModernLayout({ data }) {
                                 <h4 className="font-bold text-foreground">{exp.role}</h4>
                                 <span className="text-xs font-bold text-muted-foreground bg-secondary px-2 py-1 rounded">{exp.startDate} - {exp.endDate}</span>
                             </div>
-                            <div className="text-blue-600 font-medium text-sm mb-2">{exp.company}</div>
+                            <div className="text-primary font-medium text-sm mb-2">{exp.company}</div>
                             <p className="text-muted-foreground text-sm whitespace-pre-wrap leading-relaxed">{exp.description}</p>
                         </div>
                     ))}

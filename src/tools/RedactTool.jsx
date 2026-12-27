@@ -227,11 +227,11 @@ export default function RedactTool() {
                                 >
                                     {isScanning ? (
                                         <>
-                                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                            <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
                                             Scanning...
                                         </>
                                     ) : (
-                                        <>✨ Auto Redact</>
+                                        <>Auto Redact</>
                                     )}
                                 </button>
 

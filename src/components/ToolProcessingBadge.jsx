@@ -5,7 +5,7 @@ import { getToolProcessingBadges } from '@/config/toolMetadata'
 const BADGE_STYLES = {
   '100% Local': 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300',
   'Cloud opt-in': 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300',
-  BYOK: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-300',
+  BYOK: 'border-primary/30 bg-primary/5 text-primary dark:border-primary/20 dark:bg-primary/10 dark:text-primary',
 }
 
 const BADGE_ICONS = {

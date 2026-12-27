@@ -1,6 +1,34 @@
-﻿import React, { useState, useEffect } from 'react'
+﻿import React, { useState, useEffect, useRef } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
-import { Volume2, Play, Pause, Square, RefreshCw } from 'lucide-react'
+import { Play, Square } from 'lucide-react'
+
+const BAR_HEIGHTS = [45, 85, 60, 100, 70]
+
+// Split long text into sentence-sized chunks: Chrome silently stops long
+// single utterances after ~15 seconds, queued chunks keep speaking.
+function chunkText(text) {
+    const sentences = String(text).match(/[^.!?\n]+[.!?]+["')\]]*\s*|[^.!?\n]+$/g) || []
+    const chunks = []
+    let current = ''
+    for (const part of sentences) {
+        const piece = part.trim()
+        if (!piece) continue
+        if (current && (current + ' ' + piece).length > 180) {
+            chunks.push(current)
+            current = piece
+        } else {
+            current = current ? `${current} ${piece}` : piece
+        }
+    }
+    if (current) chunks.push(current)
+    // Hard-split any remaining overlong sentence.
+    return chunks.flatMap(chunk => {
+        if (chunk.length <= 240) return [chunk]
+        const pieces = []
+        for (let i = 0; i < chunk.length; i += 240) pieces.push(chunk.slice(i, i + 240))
+        return pieces
+    })
+}
 
 export default function TextToSpeechTool() {
     const [text, setText] = useState('Welcome to DexPDF, the ultimate tool collection.')
@@ -9,36 +37,50 @@ export default function TextToSpeechTool() {
     const [rate, setRate] = useState(1)
     const [pitch, setPitch] = useState(1)
     const [isSpeaking, setIsSpeaking] = useState(false)
+    const mountedRef = useRef(true)
 
     useEffect(() => {
+        mountedRef.current = true
         const loadVoices = () => {
+            if (!mountedRef.current) return
             const v = window.speechSynthesis.getVoices()
             setVoices(v)
-            if (v.length > 0 && !selectedVoice) {
-                // Prefer English or first available
+            if (v.length > 0) {
+                // Prefer English or first available; keep any existing choice
                 const preferred = v.find(voice => voice.lang.includes('en')) || v[0]
-                setSelectedVoice(preferred.name)
+                setSelectedVoice(prev => prev || preferred.name)
             }
         }
 
         loadVoices()
-        window.speechSynthesis.onvoiceschanged = loadVoices
+        window.speechSynthesis.addEventListener('voiceschanged', loadVoices)
 
-        return () => window.speechSynthesis.cancel()
+        return () => {
+            mountedRef.current = false
+            window.speechSynthesis.removeEventListener('voiceschanged', loadVoices)
+            window.speechSynthesis.cancel()
+        }
     }, [])
 
     const speak = () => {
+        const chunks = chunkText(text)
+        if (!chunks.length) return
         window.speechSynthesis.cancel()
-        const utterance = new SpeechSynthesisUtterance(text)
         const voice = voices.find(v => v.name === selectedVoice)
-        if (voice) utterance.voice = voice
-        utterance.rate = rate
-        utterance.pitch = pitch
+        setIsSpeaking(true)
 
-        utterance.onstart = () => setIsSpeaking(true)
-        utterance.onend = () => setIsSpeaking(false)
-
-        window.speechSynthesis.speak(utterance)
+        chunks.forEach((chunk, index) => {
+            const utterance = new SpeechSynthesisUtterance(chunk)
+            if (voice) utterance.voice = voice
+            utterance.rate = rate
+            utterance.pitch = pitch
+            const isLast = index === chunks.length - 1
+            if (isLast) {
+                utterance.onend = () => { if (mountedRef.current) setIsSpeaking(false) }
+                utterance.onerror = () => { if (mountedRef.current) setIsSpeaking(false) }
+            }
+            window.speechSynthesis.speak(utterance)
+        })
     }
 
     const stop = () => {
@@ -76,7 +118,7 @@ export default function TextToSpeechTool() {
                                 type="range" min="0.5" max="2" step="0.1"
                                 value={rate}
                                 onChange={e => setRate(parseFloat(e.target.value))}
-                                className="w-full accent-blue-600"
+                                className="w-full accent-primary"
                             />
                         </div>
 
@@ -89,22 +131,23 @@ export default function TextToSpeechTool() {
                                 type="range" min="0.5" max="2" step="0.1"
                                 value={pitch}
                                 onChange={e => setPitch(parseFloat(e.target.value))}
-                                className="w-full accent-purple-600"
+                                className="w-full accent-primary"
                             />
                         </div>
 
                         <div className="flex gap-2">
                             <button
                                 onClick={speak}
-                                disabled={isSpeaking}
-                                className="flex-1 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 disabled:opacity-50 flex justify-center items-center gap-2"
+                                disabled={isSpeaking || !text.trim()}
+                                className="flex-1 py-3 bg-primary text-primary-foreground rounded-xl font-bold hover:bg-primary/90 disabled:opacity-50 flex justify-center items-center gap-2"
                             >
                                 <Play className="w-4 h-4" /> Speak
                             </button>
                             <button
                                 onClick={stop}
                                 disabled={!isSpeaking}
-                                className="px-4 py-3 bg-red-100 text-red-600 rounded-xl font-bold hover:bg-red-200 disabled:opacity-50"
+                                aria-label="Stop speaking"
+                                className="px-4 py-3 bg-destructive/10 text-destructive rounded-xl font-bold hover:bg-destructive/20 disabled:opacity-50"
                             >
                                 <Square className="w-4 h-4" />
                             </button>
@@ -114,7 +157,7 @@ export default function TextToSpeechTool() {
 
                 {/* Text Area */}
                 <div className="flex-1 flex flex-col relative group">
-                    <div className="absolute inset-0 bg-blue-500/5 rounded-3xl transform rotate-1 group-hover:rotate-2 transition-transform"></div>
+                    <div className="absolute inset-0 bg-primary/5 rounded-3xl transform rotate-1 group-hover:rotate-2 transition-transform"></div>
                     <textarea
                         value={text}
                         onChange={e => setText(e.target.value)}
@@ -122,9 +165,9 @@ export default function TextToSpeechTool() {
                         className="w-full h-80 relative bg-card p-8 rounded-3xl shadow-xl border border-border resize-none outline-none text-xl leading-relaxed text-foreground"
                     />
                     {isSpeaking && (
-                        <div className="absolute bottom-6 right-6 flex gap-1 items-end h-8">
-                            {[1, 2, 3, 4, 5].map(i => (
-                                <div key={i} className="w-1 bg-blue-500 animate-pulse" style={{ height: `${Math.random() * 100}%`, animationDuration: `${0.2 + Math.random() * 0.5}s` }}></div>
+                        <div className="absolute bottom-6 right-6 flex gap-1 items-end h-8" aria-hidden="true">
+                            {BAR_HEIGHTS.map((height, i) => (
+                                <div key={i} className="w-1 bg-primary animate-pulse" style={{ height: `${height}%`, animationDuration: `${0.35 + (i % 3) * 0.15}s` }}></div>
                             ))}
                         </div>
                     )}

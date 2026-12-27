@@ -255,6 +255,35 @@ function formatParagraph(lineItems, avgFontHeight) {
   }
 }
 
+// Reading-order text from PaddleOCR line items: group by vertical center
+// into lines, sort each line left-to-right.
+function paddleItemsToText(items) {
+  const annotated = (items || [])
+    .filter(it => (it.text || '').trim() && Array.isArray(it.poly) && it.poly.length)
+    .map(item => {
+      const xs = item.poly.map(p => p.x)
+      const ys = item.poly.map(p => p.y)
+      const y0 = Math.min(...ys)
+      const y1 = Math.max(...ys)
+      return { text: item.text.trim(), x0: Math.min(...xs), cy: (y0 + y1) / 2, h: Math.max(1, y1 - y0) }
+    })
+  annotated.sort((a, b) => a.cy - b.cy || a.x0 - b.x0)
+  const lines = []
+  for (const a of annotated) {
+    const line = lines.find(l => Math.abs(a.cy - l.cy) <= Math.max(12, a.h * 0.6))
+    if (line) {
+      line.items.push(a)
+      line.cy = line.items.reduce((sum, it) => sum + it.cy, 0) / line.items.length
+    } else {
+      lines.push({ cy: a.cy, items: [a] })
+    }
+  }
+  lines.sort((a, b) => a.cy - b.cy)
+  return lines
+    .map(line => line.items.sort((a, b) => a.x0 - b.x0).map(a => a.text).join(' '))
+    .join('\n')
+}
+
 function paragraphsFromOcrText(text, pageNumber, totalPages) {
   const blocks = text
     .replace(/\r/g, '')
@@ -396,6 +425,63 @@ async function optimizedOcrPdfToWord(file, { language = 'ind', onProgress } = {}
     }
 
     if (ocrPageIndexes.length > 0) {
+      // Prefer PaddleOCR PP-OCRv6 (much more accurate than Tesseract on
+      // scans/photos); fall back to the Tesseract scheduler below only if
+      // the Paddle model/engine cannot load in this browser.
+      let paddleOcr = null
+      try {
+        const { PaddleOCR } = await import(/* webpackIgnore: true */ 'https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/+esm')
+        paddleOcr = await PaddleOCR.create({
+          lang: language === 'ind' ? 'id' : 'en',
+          ocrVersion: 'PP-OCRv6',
+          textDetectionModelName: 'PP-OCRv6_small_det',
+          textRecognitionModelName: 'PP-OCRv6_small_rec',
+          textDetLimitSideLen: 2400,
+          ortOptions: {
+            backend: 'wasm',
+            wasmPaths: 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.26.0/dist/',
+          },
+        })
+      } catch (paddleError) {
+        console.warn('PaddleOCR unavailable for PdfToWord OCR, falling back to Tesseract:', paddleError)
+        paddleOcr = null
+      }
+
+      if (paddleOcr) {
+        try {
+          for (let done = 0; done < ocrPageIndexes.length; done++) {
+            const pageIndex = ocrPageIndexes[done]
+            const pageNumber = pageIndex + 1
+            onProgress?.(
+              22 + Math.round((done / ocrPageIndexes.length) * 66),
+              `OCR page ${pageNumber} (${done + 1} of ${ocrPageIndexes.length} scanned pages, PaddleOCR)...`
+            )
+            const page = await pdf.getPage(pageNumber)
+            const baseViewport = page.getViewport({ scale: 1 })
+            const longestSide = Math.max(baseViewport.width, baseViewport.height)
+            const scale = Math.max(1, 2400 / longestSide)
+            const viewport = page.getViewport({ scale })
+            const canvas = document.createElement('canvas')
+            canvas.width = Math.ceil(viewport.width)
+            canvas.height = Math.ceil(viewport.height)
+            const context = canvas.getContext('2d')
+            context.fillStyle = '#ffffff'
+            context.fillRect(0, 0, canvas.width, canvas.height)
+            await page.render({ canvasContext: context, viewport }).promise
+
+            const [ocrResult] = await paddleOcr.predict(canvas)
+            const recognizedText = paddleItemsToText(ocrResult?.items || [])
+            recognizedCharacterCount += recognizedText.replace(/\s/g, '').length
+            pageResults[pageIndex] = paragraphsFromOcrText(recognizedText, pageNumber, pdf.numPages)
+
+            canvas.width = 1
+            canvas.height = 1
+            page.cleanup()
+          }
+        } finally {
+          await paddleOcr.dispose?.().catch(() => {})
+        }
+      } else {
       const { createWorker, createScheduler } = await import('tesseract.js')
       scheduler = createScheduler()
       const workerCount = ocrPageIndexes.length >= 4 && (navigator.hardwareConcurrency || 2) >= 6 ? 2 : 1
@@ -435,7 +521,7 @@ async function optimizedOcrPdfToWord(file, { language = 'ind', onProgress } = {}
           const page = await pdf.getPage(pageNumber)
           const baseViewport = page.getViewport({ scale: 1 })
           const longestSide = Math.max(baseViewport.width, baseViewport.height)
-          const scale = Math.min(2, Math.max(1.55, 1800 / longestSide))
+          const scale = Math.min(3, Math.max(1.55, 2400 / longestSide))
           const viewport = page.getViewport({ scale })
           const canvas = document.createElement('canvas')
           canvas.width = Math.ceil(viewport.width)
@@ -458,6 +544,7 @@ async function optimizedOcrPdfToWord(file, { language = 'ind', onProgress } = {}
       }
 
       await Promise.all(Array.from({ length: workerCount }, () => processNextOcrPage()))
+      }
     } else {
       onProgress?.(80, 'All pages already contain selectable text.')
     }
@@ -733,7 +820,7 @@ export default function PdfToWordTool() {
       title: 'Certificate Layout (Cloud)',
       description: 'Keeps backgrounds, logos, stamps, signatures, and positioned text with exact-layout OCR.',
       badges: [
-        { label: 'Best for certificates', class: 'bg-blue-100 text-blue-700' },
+        { label: 'Best for certificates', class: 'bg-primary/10 text-primary' },
         { label: 'Uploads file', class: 'bg-amber-100 text-amber-700' }
       ]
     },
@@ -743,8 +830,8 @@ export default function PdfToWordTool() {
       title: 'Smart OCR Local',
       description: 'Extracts normal text instantly and OCRs only image-only pages with optimized local workers.',
       badges: [
-        { label: 'Private', class: 'bg-blue-100 text-blue-700' },
-        { label: 'Mixed PDF ready', class: 'bg-primary/10 text-blue-700' }
+        { label: 'Private', class: 'bg-primary/10 text-primary' },
+        { label: 'Mixed PDF ready', class: 'bg-primary/10 text-primary' }
       ]
     },
     {
@@ -903,12 +990,12 @@ export default function PdfToWordTool() {
                         </span>
                       )}
                       {documentKind === 'scanned' && (
-                        <span className="inline-flex rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                        <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
                           Scanned PDF detected: OCR enabled
                         </span>
                       )}
                       {documentKind === 'mixed' && (
-                        <span className="inline-flex rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                        <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
                           Mixed PDF detected: OCR enabled where needed
                         </span>
                       )}
@@ -1021,9 +1108,9 @@ export default function PdfToWordTool() {
 
                   {conversionMode === 'certificate' && (
                     <div className="mt-4 space-y-4 border-t border-border pt-4">
-                      <div className="rounded-xl border border-blue-200 bg-primary/10 p-4 text-sm text-blue-950 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-100">
+                      <div className="rounded-xl border border-primary/30 bg-primary/10 p-4 text-sm text-foreground dark:border-primary/20 dark:bg-primary/10 dark:text-foreground">
                         <div className="flex items-start gap-3">
-                          <Images className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-blue-300" />
+                          <Images className="mt-0.5 h-5 w-5 shrink-0 text-primary dark:text-primary" />
                           <div>
                             <p className="font-bold">Designed for certificates and visual documents</p>
                             <p className="mt-1 text-xs leading-5 opacity-80">
@@ -1111,7 +1198,7 @@ export default function PdfToWordTool() {
                 >
                   {busy ? (
                     <>
-                      <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                      <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
                       {progressText || `Converting... ${progress}%`}
                     </>
                   ) : (

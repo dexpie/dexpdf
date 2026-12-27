@@ -1,22 +1,31 @@
-﻿import React, { useState } from 'react'
+﻿import React, { useState, useMemo } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
-import { Braces, Copy, Minimize2, AlignLeft, Trash2, CheckCircle, AlertTriangle } from 'lucide-react'
-import { triggerConfetti } from '../utils/confetti'
+import { Copy, Check, Minimize2, AlignLeft, Trash2, CheckCircle, AlertTriangle } from 'lucide-react'
+import { useCopied } from '../hooks/useCopied'
 
 export default function JsonFormatterTool() {
     const [input, setInput] = useState('')
     const [error, setError] = useState(null)
-    const [mode, setMode] = useState('format') // format | minify
+    const { copied, copy, resetCopied } = useCopied()
+
+    // Live validity: the status badge must reflect the current text, not the
+    // last button press.
+    const liveValid = useMemo(() => {
+        if (!input.trim()) return null
+        try {
+            JSON.parse(input)
+            return true
+        } catch {
+            return false
+        }
+    }, [input])
 
     const handleFormat = () => {
         try {
             if (!input.trim()) return
             const obj = JSON.parse(input)
-            const result = JSON.stringify(obj, null, 2)
-            setInput(result)
+            setInput(JSON.stringify(obj, null, 2))
             setError(null)
-            setMode('format')
-            triggerConfetti()
         } catch (e) {
             setError(e.message)
         }
@@ -26,23 +35,19 @@ export default function JsonFormatterTool() {
         try {
             if (!input.trim()) return
             const obj = JSON.parse(input)
-            const result = JSON.stringify(obj)
-            setInput(result)
+            setInput(JSON.stringify(obj))
             setError(null)
-            setMode('minify')
         } catch (e) {
             setError(e.message)
         }
     }
 
-    const copyToClipboard = () => {
-        navigator.clipboard.writeText(input)
-        alert('Copied to clipboard!')
-    }
+    const copyToClipboard = () => copy(input)
 
     const clear = () => {
         setInput('')
         setError(null)
+        resetCopied()
     }
 
     return (
@@ -53,7 +58,7 @@ export default function JsonFormatterTool() {
                     <div className="flex gap-2">
                         <button
                             onClick={handleFormat}
-                            className="flex items-center gap-2 px-4 py-2 bg-primary/10 text-blue-600 rounded-lg hover:bg-blue-100 font-bold transition-colors"
+                            className="flex items-center gap-2 px-4 py-2 bg-primary/10 text-primary rounded-lg hover:bg-primary/10 font-bold transition-colors"
                         >
                             <AlignLeft className="w-4 h-4" /> Prettify
                         </button>
@@ -66,10 +71,12 @@ export default function JsonFormatterTool() {
                     </div>
                     <div className="flex gap-2">
                         <button
+                            type="button"
                             onClick={copyToClipboard}
-                            className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 text-green-600 rounded-lg hover:bg-green-100 font-bold transition-colors"
+                            aria-live="polite"
+                            className="flex items-center gap-2 px-4 py-2 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                            <Copy className="w-4 h-4" /> Copy
+                            {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copied ? 'Copied' : 'Copy'}
                         </button>
                         <button
                             onClick={clear}
@@ -87,25 +94,26 @@ export default function JsonFormatterTool() {
                         onChange={(e) => {
                             setInput(e.target.value)
                             setError(null)
+                            resetCopied()
                         }}
                         placeholder="Paste your JSON here..."
                         className={`
                             w-full h-full p-6 font-mono text-sm resize-none focus:outline-none border-2 rounded-b-3xl
-                            ${error ? 'border-red-300 bg-destructive/10 text-red-900' : 'border-border bg-slate-900 text-green-400'}
+                            ${liveValid === false ? 'border-red-300 bg-destructive/10 text-red-900' : 'border-border bg-slate-900 text-green-400'}
                         `}
                     />
 
                     {/* Status Indicator */}
                     <div className="absolute bottom-4 right-4 flex items-center gap-2 bg-black/50 backdrop-blur-md px-4 py-2 rounded-full text-white text-xs font-bold pointer-events-none">
-                        {error ? (
+                        {liveValid === false ? (
                             <>
                                 <AlertTriangle className="w-4 h-4 text-red-400" />
                                 <span className="text-red-200">Invalid JSON</span>
                             </>
-                        ) : input.trim() ? (
+                        ) : liveValid === true ? (
                             <>
                                 <CheckCircle className="w-4 h-4 text-green-400" />
-                                <span className="text-green-200">Valid JSON</span>
+                                <span className="text-green-200">Valid JSON · {new TextEncoder().encode(input).length.toLocaleString()} bytes</span>
                             </>
                         ) : (
                             <span className="text-muted-foreground">Waiting for input...</span>

@@ -14,6 +14,42 @@ import { motion, AnimatePresence } from 'framer-motion'
 
 configurePdfWorker()
 
+// Layout-aware page text: 'text' mode rebuilds lines/paragraphs from item
+// positions (y changes + hasEOL flags); 'raw' mode keeps the stored order
+// joined by spaces, exactly as pdf.js returns the items.
+function extractPageText(txtContent, mode) {
+  const items = txtContent.items || []
+  if (mode === 'raw') {
+    return items.map((it) => it.str).join(' ')
+  }
+  let text = ''
+  let lastY = null
+  let lastHeight = 0
+  for (const item of items) {
+    const str = item.str || ''
+    if (!str && !item.hasEOL) continue
+    const y = typeof item.transform?.[5] === 'number' ? item.transform[5] : null
+    const h = typeof item.height === 'number' ? item.height : 0
+    if (lastY !== null && y !== null) {
+      const dy = Math.abs(y - lastY)
+      if (dy > 2) {
+        text += dy > Math.max(lastHeight, h) * 1.8 ? '\n\n' : '\n'
+      } else if (text && !text.endsWith('\n') && !text.endsWith(' ') && str && !str.startsWith(' ')) {
+        text += ' '
+      }
+    } else if (text && !text.endsWith('\n') && !text.endsWith(' ') && str && !str.startsWith(' ')) {
+      text += ' '
+    }
+    text += str
+    if (item.hasEOL && !text.endsWith('\n')) text += '\n'
+    if (y !== null) {
+      lastY = y
+      if (h) lastHeight = h
+    }
+  }
+  return text.trim()
+}
+
 export default function PdfToTextTool() {
   const { t } = useTranslation()
   const [batchMode, setBatchMode] = useState(false)
@@ -69,12 +105,12 @@ export default function PdfToTextTool() {
               .getPage(i)
               .then(async (page) => {
                 const txtContent = await page.getTextContent()
-                const strings = txtContent.items.map((it) => it.str)
+                const pageText = extractPageText(txtContent, extractMode)
                 return {
                   pageNum: i,
                   text: includePageHeaders
-                    ? `\n--- Page ${i} ---\n` + strings.join(' ') + '\n'
-                    : strings.join(' ') + '\n',
+                    ? `\n--- Page ${i} ---\n` + pageText + '\n'
+                    : pageText + '\n',
                 }
               })
               .catch((e) => ({ pageNum: i, text: `\n--- Page ${i} (Error) ---\n` }))
@@ -97,7 +133,11 @@ export default function PdfToTextTool() {
         '.txt'
       ))
 
-      setSuccessMsg(t('tools.pdfToText.success', 'Success! Text extracted and downloaded.'))
+      if (out.replace(/\s/g, '').length < 80) {
+        setSuccessMsg(t('tools.pdfToText.almostEmpty', 'Downloaded, but almost no embedded text was found - this looks like a scanned PDF. Use the OCR tool to read it.'))
+      } else {
+        setSuccessMsg(t('tools.pdfToText.success', 'Success! Text extracted and downloaded.'))
+      }
       triggerConfetti()
     } catch (err) {
       console.error(err)
@@ -129,12 +169,12 @@ export default function PdfToTextTool() {
               .getPage(i)
               .then(async (page) => {
                 const txtContent = await page.getTextContent()
-                const strings = txtContent.items.map((it) => it.str)
+                const pageText = extractPageText(txtContent, extractMode)
                 return {
                   pageNum: i,
                   text: includePageHeaders
-                    ? `\n--- Page ${i} ---\n` + strings.join(' ') + '\n'
-                    : strings.join(' ') + '\n',
+                    ? `\n--- Page ${i} ---\n` + pageText + '\n'
+                    : pageText + '\n',
                 }
               })
               .catch((e) => ({ pageNum: i, text: `\n--- Page ${i} (Error) ---\n` }))
@@ -174,7 +214,7 @@ export default function PdfToTextTool() {
           }`}
           onClick={() => setBatchMode(false)}
         >
-          {t('tools.common.singleFile', '📄 Single File')}
+          {t('tools.common.singleFile', 'Single File')}
         </button>
         <button
           className={`px-6 py-2 rounded-full font-medium transition-all ${
@@ -184,7 +224,7 @@ export default function PdfToTextTool() {
           }`}
           onClick={() => setBatchMode(true)}
         >
-          {t('tools.common.batchConvert', '🔄 Batch Convert')}
+          {t('tools.common.batchConvert', 'Batch Convert')}
         </button>
       </div>
 
@@ -214,6 +254,20 @@ export default function PdfToTextTool() {
                   {t('tools.pdfToText.includeHeaders', 'Include page headers (--- Page X ---)')}
                 </span>
               </label>
+              <div className="mt-3">
+                <label className="block text-sm font-medium text-foreground dark:text-slate-200 mb-1.5" htmlFor="pdf2text-batch-mode">
+                  {t('tools.pdfToText.mode', 'Extraction Mode')}
+                </label>
+                <select
+                  id="pdf2text-batch-mode"
+                  value={extractMode}
+                  onChange={(e) => setExtractMode(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-[hsl(var(--hairline)/0.4)] bg-card dark:bg-slate-900 font-medium text-foreground dark:text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="text">Layout-aware (lines & paragraphs preserved)</option>
+                  <option value="raw">Raw (stored order, space-joined)</option>
+                </select>
+              </div>
             </div>
           }
         />
@@ -265,6 +319,20 @@ export default function PdfToTextTool() {
                   </p>
                 </div>
               </label>
+              <div>
+                <label className="block text-sm font-medium text-foreground dark:text-muted-foreground mb-1.5" htmlFor="pdf2text-mode">
+                  {t('tools.pdfToText.mode', 'Extraction Mode')}
+                </label>
+                <select
+                  id="pdf2text-mode"
+                  value={extractMode}
+                  onChange={(e) => setExtractMode(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-[hsl(var(--hairline)/0.4)] bg-secondary dark:bg-slate-900 font-medium text-foreground dark:text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="text">Layout-aware (lines & paragraphs preserved)</option>
+                  <option value="raw">Raw (stored order, space-joined)</option>
+                </select>
+              </div>
             </div>
           </div>
 
@@ -319,7 +387,7 @@ export default function PdfToTextTool() {
                 {progressText && (
                   <div className="w-full max-w-md text-center">
                     <div className="flex items-center justify-center gap-2 text-indigo-600 dark:text-indigo-400">
-                      <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                      <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
                       <span className="text-sm font-medium">{progressText}</span>
                     </div>
                   </div>

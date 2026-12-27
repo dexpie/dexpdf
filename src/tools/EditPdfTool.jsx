@@ -188,7 +188,7 @@ export default function EditPdfTool() {
               <div className="flex gap-2">
                 <button
                   onClick={addText}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/10 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 font-bold hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary font-bold hover:bg-primary/10 dark:hover:bg-primary/20 transition-colors"
                 >
                   <Type size={18} />
                   <span>Add Text</span>
@@ -218,7 +218,7 @@ export default function EditPdfTool() {
                             type="text"
                             value={selectedEl.content}
                             onChange={e => updateElement(selectedEl.id, { content: e.target.value })}
-                            className="border-border dark:border-slate-600 bg-card dark:bg-slate-700 rounded-lg px-2 py-1 text-sm w-32 focus:ring-2 focus:ring-blue-500 outline-none text-foreground dark:text-slate-200"
+                            className="border-border dark:border-slate-600 bg-card dark:bg-slate-700 rounded-lg px-2 py-1 text-sm w-32 focus:ring-2 focus:ring-ring outline-none text-foreground dark:text-slate-200"
                           />
                           <div className="flex items-center gap-1">
                             <input
@@ -262,7 +262,7 @@ export default function EditPdfTool() {
                   <button
                     onClick={applyEdits}
                     disabled={busy}
-                    className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-xl font-bold shadow-lg shadow-blue-500/20 transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:scale-100 flex items-center gap-2"
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground px-6 py-2 rounded-xl font-bold shadow-lg shadow-primary/20 transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:scale-100 flex items-center gap-2"
                   >
                     {busy ? 'Saving...' : <><Save className="w-4 h-4" /> Save PDF</>}
                   </button>

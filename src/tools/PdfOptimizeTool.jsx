@@ -6,6 +6,9 @@ import { useTranslation } from 'react-i18next'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Zap, Globe, Printer, Settings, Save, FileText, AlertTriangle } from 'lucide-react'
 import ResultPage from '../components/common/ResultPage'
+import { configurePdfWorker } from '../utils/pdfWorker'
+
+configurePdfWorker()
 
 /**
  * Rebuild PDF object structure and optionally clear standard metadata.
@@ -265,7 +268,7 @@ export default function PdfOptimizeTool() {
             >
               {busy ? (
                 <>
-                  <div className="w-5 h-5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+                  <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
                   Optimizing...
                 </>
               ) : (

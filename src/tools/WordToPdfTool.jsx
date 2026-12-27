@@ -11,6 +11,7 @@ import ActionButtons from '../components/common/ActionButtons'
 import CloudConversionOption from '../components/common/CloudConversionOption'
 import { convertWithCloud } from '../utils/cloudConversion'
 import { canvasToPdfBlob } from '../utils/canvasPdf'
+import { sanitizeHtmlForRender } from '../utils/sanitizeHtml'
 import { useTranslation } from 'react-i18next'
 import { FileText, FileOutput, AlertCircle, CheckCircle } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -76,21 +77,25 @@ export default function WordToPdfTool() {
             const result = await mammoth.convertToHtml({ arrayBuffer })
             const html = result.value
 
-            // Create styled wrapper for accurate rendering
+            // Create styled wrapper for accurate rendering. Styles are scoped
+            // under .docx-render so they cannot restyle the DexPDF app itself
+            // while the off-screen wrapper is attached, and the converted
+            // HTML is sanitized before it enters the live document.
             wrapper = document.createElement('div')
+            wrapper.className = 'docx-render'
             wrapper.innerHTML = `
                 <style>
-                    * { font-family: 'Segoe UI', Arial, sans-serif; box-sizing: border-box; }
-                    p { margin: 0 0 12px 0; line-height: 1.5; overflow-wrap: break-word; }
-                    h1, h2, h3 { margin: 16px 0 8px 0; line-height: 1.3; }
-                    ul, ol { margin: 0 0 12px 28px; }
-                    li { margin-bottom: 4px; line-height: 1.5; }
-                    table { border-collapse: collapse; width: 100%; margin: 0 0 16px 0; table-layout: auto; }
-                    td, th { border: 1px solid #bfc9d4; padding: 6px 8px; vertical-align: top; overflow-wrap: break-word; }
-                    th { background: #f1f5f9; text-align: left; font-weight: 600; }
-                    img { max-width: 100%; height: auto; display: block; margin: 10px 0; }
+                    .docx-render, .docx-render * { font-family: 'Segoe UI', Arial, sans-serif; box-sizing: border-box; }
+                    .docx-render p { margin: 0 0 12px 0; line-height: 1.5; overflow-wrap: break-word; }
+                    .docx-render h1, .docx-render h2, .docx-render h3 { margin: 16px 0 8px 0; line-height: 1.3; }
+                    .docx-render ul, .docx-render ol { margin: 0 0 12px 28px; }
+                    .docx-render li { margin-bottom: 4px; line-height: 1.5; }
+                    .docx-render table { border-collapse: collapse; width: 100%; margin: 0 0 16px 0; table-layout: auto; }
+                    .docx-render td, .docx-render th { border: 1px solid #bfc9d4; padding: 6px 8px; vertical-align: top; overflow-wrap: break-word; }
+                    .docx-render th { background: #f1f5f9; text-align: left; font-weight: 600; }
+                    .docx-render img { max-width: 100%; height: auto; display: block; margin: 10px 0; }
                 </style>
-                ${html}
+                ${sanitizeHtmlForRender(html)}
             `
             wrapper.style.padding = '40px'
             wrapper.style.position = 'absolute'
@@ -107,8 +112,11 @@ export default function WordToPdfTool() {
                 img.complete ? Promise.resolve() : new Promise(r => { img.onload = r; img.onerror = r })
             ))
 
+            // html2canvas canvases fail/blank beyond ~16k px height; scale
+            // down long documents instead of losing the tail pages.
+            const renderScale = Math.min(2.5, 16000 / Math.max(1, wrapper.scrollHeight))
             const canvas = await html2canvas(wrapper, {
-                scale: 2.5, // Higher quality
+                scale: renderScale,
                 useCORS: true,
                 logging: false,
                 backgroundColor: '#ffffff'
@@ -155,7 +163,7 @@ export default function WordToPdfTool() {
                 ) : (
                     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-8">
                         <div className="bg-card p-6 rounded-2xl border border-border shadow-sm flex flex-col items-center text-center gap-6">
-                            <div className="w-20 h-20 bg-primary/10 text-blue-600 rounded-2xl flex items-center justify-center mb-2">
+                            <div className="w-20 h-20 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mb-2">
                                 <FileText className="w-10 h-10" />
                             </div>
 

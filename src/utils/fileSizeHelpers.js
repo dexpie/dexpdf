@@ -190,7 +190,7 @@ export class FileSizePreviewManager {
     }
 }
 
-export default {
+const fileSizeHelpers = {
     getFileSize,
     getPdfBytesSize,
     getTotalFilesSize,
@@ -201,3 +201,5 @@ export default {
     createPreviewState,
     FileSizePreviewManager
 }
+
+export default fileSizeHelpers

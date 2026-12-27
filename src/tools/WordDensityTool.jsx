@@ -46,7 +46,7 @@ export default function WordDensityTool() {
                                 type="checkbox"
                                 checked={excludeStopWords}
                                 onChange={e => setExcludeStopWords(e.target.checked)}
-                                className="rounded text-blue-600 focus:ring-blue-500"
+                                className="rounded text-primary focus:ring-ring"
                             />
                             Exclude Stop Words
                         </label>
@@ -63,7 +63,7 @@ export default function WordDensityTool() {
                 <div className="w-full md:w-80 bg-secondary rounded-3xl border border-border flex flex-col overflow-hidden">
                     <div className="p-4 bg-card border-b border-border">
                         <h3 className="font-bold text-foreground flex items-center gap-2">
-                            <BarChart2 className="w-5 h-5 text-blue-500" /> Analysis
+                            <BarChart2 className="w-5 h-5 text-primary" /> Analysis
                         </h3>
                         <div className="text-sm text-muted-foreground mt-1">
                             Total Words: <strong className="text-foreground">{stats.total}</strong>
@@ -80,10 +80,10 @@ export default function WordDensityTool() {
                                         <span className="font-medium text-foreground">{word}</span>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <div className="h-1.5 w-12 bg-secondary rounded-full overflow-hidden">
-                                            <div style={{ width: `${percent}%` }} className="h-full bg-blue-500"></div>
+                                        <div className="h-1.5 w-12 bg-card border border-border rounded-full overflow-hidden">
+                                            <div style={{ width: `${percent}%` }} className="h-full bg-primary"></div>
                                         </div>
-                                        <span className="text-xs font-bold text-muted-foreground w-8 text-right">{count}</span>
+                                        <span className="text-xs font-bold text-muted-foreground w-14 text-right">{count} · {percent}%</span>
                                     </div>
                                 </div>
                             )

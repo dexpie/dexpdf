@@ -5,6 +5,9 @@ const withPWA = require('next-pwa')({
     clientsClaim: true,
     skipWaiting: true,
     cleanupOutdatedCaches: true,
+    // The PDF worker is versioned in its URL and revalidated over HTTP.
+    // Precaching a 1.3 MB worker pins old copies across pdfjs upgrades.
+    publicExcludes: ['!noprecache/**/*', '!pdfjs/**'],
     runtimeCaching: [
         {
             urlPattern: /\/fonts\/.+\.(woff2?|ttf)$/,
@@ -12,15 +15,6 @@ const withPWA = require('next-pwa')({
             options: {
                 cacheName: 'dexpdf-fonts',
                 expiration: { maxEntries: 24, maxAgeSeconds: 60 * 60 * 24 * 365 },
-                cacheableResponse: { statuses: [200] },
-            },
-        },
-        {
-            urlPattern: /\/pdfjs\/.+\.js$/,
-            handler: 'CacheFirst',
-            options: {
-                cacheName: 'dexpdf-pdfjs-worker',
-                expiration: { maxEntries: 6, maxAgeSeconds: 60 * 60 * 24 * 365 },
                 cacheableResponse: { statuses: [200] },
             },
         },
@@ -62,6 +56,13 @@ const nextConfig = {
         ignoreBuildErrors: true,
     },
     webpack: (config, { isServer, webpack }) => {
+        // PaddleOCR is loaded from CDN at runtime (webpackIgnore dynamic
+        // import in OcrTool) because bundling onnxruntime-web through
+        // webpack/Terser fails on its import.meta usage. Keep it external
+        // on the server so SSR never tries to bundle it either.
+        if (isServer) {
+            config.externals = [...(config.externals || []), 'onnxruntime-web', 'onnxruntime-web/webgpu', '@paddleocr/paddleocr-js']
+        }
         if (!isServer) {
             config.resolve.fallback = {
                 ...config.resolve.fallback,

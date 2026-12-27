@@ -2,7 +2,10 @@ import React, { useState, useRef } from 'react'
 import Papa from 'papaparse'
 import { jsPDF } from 'jspdf'
 import html2canvas from 'html2canvas'
+import { AlertTriangle, ClipboardPaste, Download, Eraser } from 'lucide-react'
 import FilenameInput from '../components/FilenameInput'
+import ToolLayout from '../components/common/ToolLayout'
+import FileDropZone from '../components/common/FileDropZone'
 import { getOutputFilename } from '../utils/fileHelpers'
 import UniversalBatchProcessor from '../components/UniversalBatchProcessor'
 
@@ -27,9 +30,9 @@ export default function CSVToPdfTool() {
   const [outputFileName, setOutputFileName] = useState('table')
   const [batchMode, setBatchMode] = useState(false)
 
-  async function handleFile(e) {
+  async function handleFiles(files) {
     setError(null)
-    const f = e.target.files?.[0]
+    const f = files?.[0]
     if (!f) return
     try {
       const data = await parseCSV(f)
@@ -52,7 +55,6 @@ export default function CSVToPdfTool() {
   async function processBatchFile(file) {
     const data = await parseCSV(file)
 
-    // Create a temporary table in memory
     const table = document.createElement('table')
     const tbody = document.createElement('tbody')
     data.forEach(row => {
@@ -70,7 +72,6 @@ export default function CSVToPdfTool() {
     table.style.borderCollapse = 'collapse'
     table.style.width = '100%'
 
-    // Render to canvas off-screen
     const wrapper = document.createElement('div')
     wrapper.style.position = 'absolute'
     wrapper.style.left = '-9999px'
@@ -106,71 +107,79 @@ export default function CSVToPdfTool() {
   }
 
   return (
-    <div className="tool-csv2pdf">
-      <div style={{ marginBottom: 12 }}>
-        <button
-          onClick={() => setBatchMode(!batchMode)}
-          style={{
-            padding: '6px 12px',
-            borderRadius: 4,
-            border: '1px solid #ccc',
-            background: batchMode ? '#3b82f6' : '#fff',
-            color: batchMode ? '#fff' : '#000',
-            cursor: 'pointer'
-          }}
-        >
-          {batchMode ? 'Switch to Single Mode' : 'Switch to Batch Mode'}
-        </button>
+    <ToolLayout title="CSV to PDF" description="Convert a CSV table into a printable PDF document.">
+      <div className="mx-auto max-w-4xl space-y-5">
+        <div>
+          <button
+            type="button"
+            onClick={() => setBatchMode(!batchMode)}
+            aria-pressed={batchMode}
+            className={`rounded-xl px-4 py-2 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${batchMode ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'border border-border bg-card text-foreground hover:border-primary/40'}`}
+          >
+            {batchMode ? 'Switch to Single Mode' : 'Switch to Batch Mode'}
+          </button>
+        </div>
+
+        {error && (
+          <div role="alert" className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm font-semibold text-destructive">
+            <AlertTriangle className="h-4 w-4 shrink-0" /> {error}
+          </div>
+        )}
+
+        {batchMode ? (
+          <UniversalBatchProcessor
+            accept=".csv,text/csv"
+            processFile={processBatchFile}
+            outputNameSuffix=""
+            taskName="Convert CSV to PDF"
+          />
+        ) : (
+          <>
+            <FileDropZone onFiles={handleFiles} accept=".csv,text/csv" title="Upload CSV" subtitle="or paste CSV content from your clipboard" hint="First row is treated as data — no header detection" />
+
+            <div className="flex flex-wrap gap-3">
+              <button type="button" onClick={handlePasteText} className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-bold text-foreground transition hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <ClipboardPaste className="h-4 w-4" /> Paste CSV from clipboard
+              </button>
+              <button type="button" onClick={() => { setRows([]); setError(null) }} className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-bold text-muted-foreground transition hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Eraser className="h-4 w-4" /> Clear
+              </button>
+            </div>
+
+            {rows && rows.length > 0 && (
+              <>
+                <FilenameInput
+                  value={outputFileName}
+                  onChange={(e) => setOutputFileName(e.target.value)}
+                  disabled={false}
+                  placeholder="table"
+                />
+                <button type="button" onClick={exportPdf} disabled={!rows || rows.length === 0} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <Download className="h-4 w-4" /> Export to PDF
+                </button>
+              </>
+            )}
+
+            {rows && rows.length > 0 && (
+              <div className="overflow-auto rounded-2xl border border-border bg-card p-4">
+                <div ref={previewRef} style={{ background: '#ffffff', color: '#111111' }} className="inline-block min-w-full p-2">
+                  <table style={{ borderCollapse: 'collapse' }} className="w-full text-sm">
+                    <tbody>
+                      {rows.map((r, i) => (
+                        <tr key={i}>
+                          {r.map((c, j) => (
+                            <td key={j} style={{ border: '1px solid #dddddd', padding: '8px' }}>{c}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </div>
-
-      {batchMode ? (
-        <UniversalBatchProcessor
-          accept=".csv,text/csv"
-          processFile={processBatchFile}
-          outputNameSuffix=""
-          taskName="Convert CSV to PDF"
-        />
-      ) : (
-        <>
-          <div className="tool-controls">
-            <label className="btn">
-              Upload CSV
-              <input type="file" accept=".csv,text/csv" onChange={handleFile} style={{ display: 'none' }} />
-            </label>
-            <button className="btn" onClick={handlePasteText}>Paste CSV from clipboard</button>
-            <button className="btn" onClick={() => { setRows([]); setError(null) }}>Clear</button>
-          </div>
-
-          {error && <div className="tool-error">{error}</div>}
-
-          {rows && rows.length > 0 && (
-            <FilenameInput
-              value={outputFileName}
-              onChange={(e) => setOutputFileName(e.target.value)}
-              disabled={false}
-              placeholder="table"
-            />
-          )}
-
-          <div style={{ marginTop: 12 }}>
-            <button className="btn primary" onClick={exportPdf} disabled={!rows || rows.length === 0}>Export to PDF</button>
-          </div>
-
-          <div className="csv-preview" ref={previewRef}>
-            <table>
-              <tbody>
-                {rows.map((r, i) => (
-                  <tr key={i}>
-                    {r.map((c, j) => (
-                      <td key={j}>{c}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-    </div>
+    </ToolLayout>
   )
 }

@@ -22,6 +22,7 @@ const CATEGORY_COPY: Record<string, string> = {
   convert: 'Move documents between the formats you use.',
   security: 'Sign, protect, and remove sensitive information.',
   create: 'Create polished documents and use AI helpers.',
+  utilities: 'Text, code, network, money, and time utilities.',
 }
 
 export default function ToolGrid() {
@@ -129,7 +130,7 @@ export default function ToolGrid() {
         <div className="mb-8 text-center">
           <div className="boundary-label mb-3">Tool library</div>
           <h2 className="text-balance text-3xl font-bold tracking-tight text-foreground md:text-4xl">
-            One workspace. Every PDF task.
+            One workspace. Every document task.
           </h2>
           <p className="mx-auto mt-3 max-w-xl font-serif text-base leading-7 text-muted-foreground">
             {CATEGORY_COPY[activeCategory]}
@@ -140,7 +141,7 @@ export default function ToolGrid() {
         </div>
 
         <div className="glass-strong sticky top-14 z-30 -mx-2 mb-8 rounded-lg p-2 md:top-16 md:mx-0 md:flex md:items-center md:gap-2">
-          <div className="flex gap-1 overflow-x-auto pb-2 md:flex-1 md:pb-0">
+          <div className="scrollbar-none flex gap-1 overflow-x-auto pb-2 md:flex-1 md:pb-0">
             {CATEGORIES.map(cat => (
               <button
                 key={cat.id}

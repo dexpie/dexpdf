@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
+import AiModelSelect from '../components/common/AiModelSelect'
 import FileDropZone from '../components/common/FileDropZone'
 import ActionButtons from '../components/common/ActionButtons'
 import { Languages, Globe, ArrowRight, CheckCircle, AlertTriangle } from 'lucide-react'
@@ -17,7 +18,7 @@ const ApiKeyModal = ({ onSave, onClose }) => {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="bg-card dark:bg-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl border border-border dark:border-slate-700">
                 <div className="text-center mb-6">
-                    <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <div className="w-12 h-12 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded-full flex items-center justify-center mx-auto mb-4">
                         <Globe className="w-6 h-6" />
                     </div>
                     <h3 className="text-xl font-bold text-foreground dark:text-slate-200">Enable AI Translation</h3>
@@ -31,16 +32,16 @@ const ApiKeyModal = ({ onSave, onClose }) => {
                     value={input}
                     onChange={e => setInput(e.target.value)}
                     placeholder="Enter Gemini API Key"
-                    className="w-full p-3 rounded-xl border border-border dark:border-slate-600 bg-secondary dark:bg-slate-900 text-foreground dark:text-slate-200 mb-4 focus:ring-2 ring-blue-500 outline-none"
+                    className="w-full p-3 rounded-xl border border-border dark:border-slate-600 bg-secondary dark:bg-slate-900 text-foreground dark:text-slate-200 mb-4 focus:ring-2 ring-primary outline-none"
                 />
                 <button
                     onClick={() => { if (input) onSave(input) }}
-                    className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all"
+                    className="w-full py-3 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-bold transition-all"
                 >
                     Save & Continue
                 </button>
                 <div className="mt-4 text-center">
-                    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" className="text-xs text-blue-500 hover:underline">
+                    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">
                         Get a free API Key here
                     </a>
                 </div>
@@ -73,12 +74,12 @@ export default function TranslatePdfTool() {
     }
 
     const languages = [
-        { code: 'es', name: 'Spanish', flag: '🇪🇸' },
-        { code: 'fr', name: 'French', flag: '🇫🇷' },
-        { code: 'de', name: 'German', flag: '🇩🇪' },
-        { code: 'id', name: 'Indonesian', flag: '🇮🇩' },
-        { code: 'zh', name: 'Chinese', flag: '🇨🇳' },
-        { code: 'ja', name: 'Japanese', flag: '🇯🇵' },
+        { code: 'es', name: 'Spanish' },
+        { code: 'fr', name: 'French' },
+        { code: 'de', name: 'German' },
+        { code: 'id', name: 'Indonesian' },
+        { code: 'zh', name: 'Chinese' },
+        { code: 'ja', name: 'Japanese' },
     ]
 
     const handleFileChange = (files) => {
@@ -105,49 +106,67 @@ export default function TranslatePdfTool() {
 
             const buffer = await file.arrayBuffer()
             const pdf = await pdfjsLib.getDocument({ data: buffer }).promise
-            let fullText = ''
-            const maxPages = Math.min(pdf.numPages, 5) // Limit to 5 pages for translation to avoid huge context
+            const maxPages = Math.min(pdf.numPages, 20)
+            const pageTexts = []
 
             for (let i = 1; i <= maxPages; i++) {
                 const page = await pdf.getPage(i)
                 const textContent = await page.getTextContent()
-                const pageText = textContent.items.map(item => item.str).join(' ')
-                fullText += pageText + '\n\n'
+                let pageText = ''
+                let lastY = null
+                for (const item of textContent.items) {
+                    if (!item.str) continue
+                    const y = item.transform?.[5]
+                    if (lastY !== null && typeof y === 'number' && Math.abs(y - lastY) > 2) pageText += '\n'
+                    else if (pageText && !pageText.endsWith('\n') && !pageText.endsWith(' ') && !item.str.startsWith(' ')) pageText += ' '
+                    pageText += item.str
+                    if (item.hasEOL) pageText += '\n'
+                    if (typeof y === 'number') lastY = y
+                }
+                pageTexts.push(pageText.trim())
                 setProgress(10 + (i / maxPages) * 30) // up to 40%
             }
-            if (!fullText.trim()) throw new Error('No extractable text found. Run OCR first for scanned PDFs.')
+            if (!pageTexts.join('').trim()) throw new Error('No extractable text found. Run OCR first for scanned PDFs.')
 
-            // 2. Translate with Gemini
-            setStatus("AI Translating (this may take a moment)...")
-            setProgress(50)
-
+            // 2. Translate page by page (preserves structure, covers up to
+            // 20 pages instead of truncating one big prompt at 30k chars)
             const targetLangName = languages.find(l => l.code === targetLang)?.name || targetLang
-            const prompt = `
-            Translate the following text to ${targetLangName}. 
+            const translatedPages = []
+            for (let i = 0; i < pageTexts.length; i++) {
+                const pageText = pageTexts[i]
+                if (!pageText) {
+                    translatedPages.push('')
+                    continue
+                }
+                setStatus(`AI Translating page ${i + 1} of ${pageTexts.length}...`)
+                setProgress(50 + ((i + 1) / pageTexts.length) * 45)
+                const prompt = `
+            Translate the following text to ${targetLangName}.
             Maintain the original tone and structure as much as possible.
             Output ONLY the translated text.
 
             Text:
             """
-            ${fullText.slice(0, 30000)}
+            ${pageText}
             """
             `
-
-            try {
-                const result = await generateContent(apiKey, prompt)
-                setTranslatedText(result)
-                setStatus("Finalizing...")
-                setProgress(100)
-                setCompleted(true)
-                triggerConfetti()
-            } catch (error) {
-                if (error.message?.includes('API Key')) {
-                    setShowKeyModal(true)
-                    setBusy(false)
-                    return
+                try {
+                    translatedPages.push(await generateContent(apiKey, prompt))
+                } catch (error) {
+                    if (error.message?.includes('API Key')) {
+                        setShowKeyModal(true)
+                        setBusy(false)
+                        return
+                    }
+                    throw new Error(`Translation failed on page ${i + 1}: ${error.message || error}`)
                 }
-                throw error
             }
+
+            setTranslatedText(translatedPages.filter(Boolean).join('\n\n'))
+            setStatus("Finalizing...")
+            setProgress(100)
+            setCompleted(true)
+            triggerConfetti()
 
         } catch (error) {
             console.error("Translation Error:", error)
@@ -158,7 +177,7 @@ export default function TranslatePdfTool() {
     }
 
     return (
-        <ToolLayout title="Translate PDF Text" description="Extract and translate text from the first five PDF pages using Gemini.">
+        <ToolLayout title="Translate PDF Text" description="Extract and translate text from up to the first 20 PDF pages using Gemini.">
             <AnimatePresence>
                 {showKeyModal && <ApiKeyModal onSave={handleSaveKey} onClose={() => setShowKeyModal(false)} />}
             </AnimatePresence>
@@ -170,7 +189,7 @@ export default function TranslatePdfTool() {
                         <div className="flex flex-col gap-8">
                             {/* File Header */}
                             <div className="flex items-center gap-4 bg-secondary dark:bg-slate-900 p-4 rounded-2xl border border-border dark:border-slate-700">
-                                <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-xl flex items-center justify-center">
+                                <div className="w-12 h-12 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded-xl flex items-center justify-center">
                                     <Globe className="w-6 h-6" />
                                 </div>
                                 <div>
@@ -196,14 +215,15 @@ export default function TranslatePdfTool() {
                                                 <button
                                                     key={lang.code}
                                                     onClick={() => setTargetLang(lang.code)}
-                                                    className={`p-3 rounded-xl border-2 text-left transition-all flex items-center gap-2 ${targetLang === lang.code ? 'border-blue-500 bg-primary/10 dark:bg-blue-900/20 ring-2 ring-blue-200 dark:ring-blue-900/50' : 'border-border dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-700 hover:bg-secondary dark:hover:bg-slate-800'}`}
+                                                    className={`p-3 rounded-xl border-2 text-left transition-all flex items-center gap-2 ${targetLang === lang.code ? 'border-primary bg-primary/10 dark:bg-primary/15 ring-2 ring-ring dark:ring-primary/30' : 'border-border dark:border-slate-700 hover:border-primary/40 dark:hover:border-primary/40 hover:bg-secondary dark:hover:bg-slate-800'}`}
                                                 >
-                                                    <span className="text-xl">{lang.flag}</span>
                                                     <span className="font-bold text-foreground dark:text-slate-200 text-sm">{lang.name}</span>
                                                 </button>
                                             ))}
                                         </div>
                                     </div>
+
+                                    <AiModelSelect className="max-w-xs" />
 
                                     {/* Progress Bar */}
                                     {busy && (
@@ -216,7 +236,7 @@ export default function TranslatePdfTool() {
                                                 <motion.div
                                                     initial={{ width: 0 }}
                                                     animate={{ width: `${progress}%` }}
-                                                    className="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"
+                                                    className="h-full bg-primary rounded-full"
                                                 />
                                             </div>
                                         </div>
@@ -260,7 +280,7 @@ export default function TranslatePdfTool() {
                                                 a.download = `translated_${targetLang}.txt`
                                                 a.click()
                                             }}
-                                            className="px-8 py-3 bg-blue-600 text-white rounded-xl font-bold shadow-lg shadow-blue-500/30 hover:bg-blue-700 transition-all transform hover:scale-105"
+                                            className="px-8 py-3 bg-primary text-primary-foreground rounded-xl font-bold shadow-lg shadow-primary/25 hover:bg-primary/90 transition-all transform hover:scale-105"
                                         >
                                             Download Text
                                         </button>

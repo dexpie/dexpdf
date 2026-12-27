@@ -50,7 +50,11 @@ export default function ActionButtons({
         >
           {loading ? (
             <>
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current" />
+              <span className="flex items-end gap-1" aria-hidden="true">
+                <span className="dex-bounce-dot bg-current" />
+                <span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} />
+                <span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} />
+              </span>
               Processing...
             </>
           ) : (

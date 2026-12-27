@@ -1,4 +1,10 @@
-import { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
+import { AlertTriangle, CheckCircle, FileText, X } from 'lucide-react'
+import ToolLayout from '../components/common/ToolLayout'
+import FileDropZone from '../components/common/FileDropZone'
+import { configurePdfWorker } from '../utils/pdfWorker'
+
+configurePdfWorker()
 
 export default function PDFInfoTool() {
   const [file, setFile] = useState(null)
@@ -6,14 +12,16 @@ export default function PDFInfoTool() {
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
-  const errorRef = useRef(null);
-  const successRef = useRef(null);
-  useEffect(() => { if (errorMsg && errorRef.current) errorRef.current.focus(); }, [errorMsg]);
-  useEffect(() => { if (successMsg && successRef.current) successRef.current.focus(); }, [successMsg]);
+  const errorRef = useRef(null)
+  const successRef = useRef(null)
+  useEffect(() => { if (errorMsg && errorRef.current) errorRef.current.focus() }, [errorMsg])
+  useEffect(() => { if (successMsg && successRef.current) successRef.current.focus() }, [successMsg])
 
-  const handleFile = async (e) => {
-    setErrorMsg(''); setSuccessMsg(''); setInfo(null);
-    const f = e.target.files?.[0]
+  const reset = () => { setFile(null); setInfo(null); setErrorMsg(''); setSuccessMsg('') }
+
+  const handleFiles = async (files) => {
+    setErrorMsg(''); setSuccessMsg(''); setInfo(null)
+    const f = files?.[0]
     if (!f) return
     setFile(f)
     setBusy(true)
@@ -22,111 +30,96 @@ export default function PDFInfoTool() {
       const arr = await f.arrayBuffer()
       const pdf = await PDFDocument.load(arr)
 
-      // Get metadata correctly from pdf-lib
-      const title = pdf.getTitle() || 'No title'
-      const author = pdf.getAuthor() || 'Unknown author'
-      const subject = pdf.getSubject() || 'No subject'
-      const creator = pdf.getCreator() || 'Unknown creator'
-      const producer = pdf.getProducer() || 'Unknown producer'
       const creationDate = pdf.getCreationDate()
       const modificationDate = pdf.getModificationDate()
 
       setInfo({
         pages: pdf.getPageCount(),
-        title,
-        author,
-        subject,
-        creator,
-        producer,
+        title: pdf.getTitle() || 'No title',
+        author: pdf.getAuthor() || 'Unknown author',
+        subject: pdf.getSubject() || 'No subject',
+        creator: pdf.getCreator() || 'Unknown creator',
+        producer: pdf.getProducer() || 'Unknown producer',
         creationDate: creationDate ? creationDate.toISOString() : 'Unknown',
         modificationDate: modificationDate ? modificationDate.toISOString() : 'Unknown',
         fileSize: f.size,
         fileName: f.name
       })
-      setSuccessMsg('PDF info loaded successfully.');
+      setSuccessMsg('PDF info loaded successfully.')
     } catch (err) {
-      setErrorMsg('Failed to read PDF: ' + (err.message || err));
+      setErrorMsg('Failed to read PDF: ' + (err.message || err))
       setInfo({ error: 'Could not read PDF' })
       console.error('Error reading PDF', err)
     }
     setBusy(false)
   }
 
+  const rows = info && !info.error ? [
+    ['File Name', info.fileName],
+    ['File Size', `${(info.fileSize / 1024).toFixed(2)} KB (${(info.fileSize / (1024 * 1024)).toFixed(2)} MB)`],
+    ['Total Pages', String(info.pages)],
+    ['Title', info.title],
+    ['Author', info.author],
+    ['Subject', info.subject],
+    ['Creator', info.creator],
+    ['Producer', info.producer],
+    ['Created', info.creationDate === 'Unknown' ? 'Unknown' : new Date(info.creationDate).toLocaleString('id-ID')],
+    ['Modified', info.modificationDate === 'Unknown' ? 'Unknown' : new Date(info.modificationDate).toLocaleString('id-ID')],
+  ] : []
+
   return (
-    <div style={{ maxWidth: 520, margin: '0 auto', padding: 12 }}>
-      <h2 style={{ textAlign: 'center', marginBottom: 16 }}>PDF Info</h2>
-      <p>Upload a PDF to view basic information (page count, metadata).</p>
-      {errorMsg && (
-        <div ref={errorRef} tabIndex={-1} aria-live="assertive" style={{ color: '#dc2626', marginBottom: 8, background: '#fee2e2', padding: 8, borderRadius: 6, outline: 'none' }}>{errorMsg}</div>
-      )}
-      {successMsg && (
-        <div ref={successRef} tabIndex={-1} aria-live="polite" style={{ color: '#059669', marginBottom: 8, background: '#d1fae5', padding: 8, borderRadius: 6, outline: 'none' }}>{successMsg}</div>
-      )}
-      {busy && <div style={{ marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8 }}><span className="loader" style={{ display: 'inline-block', width: 24, height: 24, border: '3px solid #3b82f6', borderTop: '3px solid #fff', borderRadius: '50%', animation: 'spin 1s linear infinite', verticalAlign: 'middle' }}></span> <span>Processing, please wait...</span></div>}
-      <input type="file" accept="application/pdf" onChange={handleFile} disabled={busy} />
-      {file && (
-        <div className="file-list" style={{ margin: '16px 0' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#f9fafb', borderRadius: 8, marginBottom: 8, padding: 8, opacity: busy ? 0.7 : 1 }}>
-            <div style={{ minWidth: 120, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 500 }}>{file.name}</div>
-            <div style={{ color: '#888', fontSize: 13 }}>{(file.size / 1024).toFixed(1)} KB</div>
-            <button className="btn" onClick={() => { setFile(null); setInfo(null); setErrorMsg(''); setSuccessMsg(''); }} disabled={busy}>Remove</button>
+    <ToolLayout title="PDF Info" description="Upload a PDF to view basic information (page count, metadata).">
+      <div className="mx-auto max-w-3xl space-y-5">
+        {errorMsg && (
+          <div ref={errorRef} tabIndex={-1} aria-live="assertive" className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm font-semibold text-destructive outline-none">
+            <AlertTriangle className="h-4 w-4 shrink-0" /> {errorMsg}
           </div>
-        </div>
-      )}
-      {info && (
-        <div style={{ marginTop: 16, background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: 12, padding: 16 }}>
-          {info.error ? (
-            <div style={{ color: '#dc2626', fontWeight: 500 }}>{info.error}</div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: '#1f2937', borderBottom: '2px solid #e5e7eb', paddingBottom: 8 }}>
-                📄 PDF Information
-              </h3>
+        )}
+        {successMsg && (
+          <div ref={successRef} tabIndex={-1} aria-live="polite" className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 p-4 text-sm font-semibold text-primary outline-none">
+            <CheckCircle className="h-4 w-4 shrink-0" /> {successMsg}
+          </div>
+        )}
 
-              <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: 8, fontSize: 14 }}>
-                <div style={{ fontWeight: 600, color: '#6b7280' }}>File Name:</div>
-                <div style={{ color: '#1f2937', wordBreak: 'break-word' }}>{info.fileName}</div>
+        {!file && <FileDropZone onFiles={handleFiles} accept="application/pdf" disabled={busy} hint="Select one PDF file" />}
 
-                <div style={{ fontWeight: 600, color: '#6b7280' }}>File Size:</div>
-                <div style={{ color: '#1f2937' }}>
-                  {(info.fileSize / 1024).toFixed(2)} KB ({(info.fileSize / (1024 * 1024)).toFixed(2)} MB)
-                </div>
+        {busy && (
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+            <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
+            Processing, please wait...
+          </div>
+        )}
 
-                <div style={{ fontWeight: 600, color: '#6b7280' }}>Total Pages:</div>
-                <div style={{ color: '#1f2937', fontWeight: 600 }}>{info.pages}</div>
-
-                <div style={{ fontWeight: 600, color: '#6b7280', paddingTop: 8, borderTop: '1px solid #e5e7eb' }}>Title:</div>
-                <div style={{ color: '#1f2937', paddingTop: 8, borderTop: '1px solid #e5e7eb' }}>{info.title}</div>
-
-                <div style={{ fontWeight: 600, color: '#6b7280' }}>Author:</div>
-                <div style={{ color: '#1f2937' }}>{info.author}</div>
-
-                <div style={{ fontWeight: 600, color: '#6b7280' }}>Subject:</div>
-                <div style={{ color: '#1f2937' }}>{info.subject}</div>
-
-                <div style={{ fontWeight: 600, color: '#6b7280' }}>Creator:</div>
-                <div style={{ color: '#1f2937' }}>{info.creator}</div>
-
-                <div style={{ fontWeight: 600, color: '#6b7280' }}>Producer:</div>
-                <div style={{ color: '#1f2937' }}>{info.producer}</div>
-
-                <div style={{ fontWeight: 600, color: '#6b7280', paddingTop: 8, borderTop: '1px solid #e5e7eb' }}>Created:</div>
-                <div style={{ color: '#1f2937', paddingTop: 8, borderTop: '1px solid #e5e7eb', fontSize: 13 }}>
-                  {info.creationDate === 'Unknown' ? 'Unknown' : new Date(info.creationDate).toLocaleString('id-ID')}
-                </div>
-
-                <div style={{ fontWeight: 600, color: '#6b7280' }}>Modified:</div>
-                <div style={{ color: '#1f2937', fontSize: 13 }}>
-                  {info.modificationDate === 'Unknown' ? 'Unknown' : new Date(info.modificationDate).toLocaleString('id-ID')}
-                </div>
-              </div>
+        {file && (
+          <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><FileText className="h-5 w-5" /></div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold text-foreground">{file.name}</p>
+              <p className="text-xs text-muted-foreground">{(file.size / 1024).toFixed(1)} KB</p>
             </div>
-          )}
-        </div>
-      )}
-      <div style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button className="btn-ghost" style={{ color: '#dc2626', marginLeft: 'auto' }} onClick={() => { setFile(null); setInfo(null); setErrorMsg(''); setSuccessMsg(''); }} disabled={busy || !file}>Reset</button>
+            <button type="button" onClick={reset} disabled={busy} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-muted-foreground transition hover:bg-secondary hover:text-foreground disabled:opacity-50">
+              <X className="h-4 w-4" /> Remove
+            </button>
+          </div>
+        )}
+
+        {info && (
+          <div className="rounded-2xl border border-border bg-card p-6">
+            {info.error ? (
+              <p className="font-semibold text-destructive">{info.error}</p>
+            ) : (
+              <dl className="grid grid-cols-[140px_1fr] gap-x-4 gap-y-3 text-sm">
+                {rows.map(([label, value], i) => (
+                  <React.Fragment key={label}>
+                    <dt className={`font-semibold text-muted-foreground ${i >= 3 ? 'border-t border-border pt-3' : ''}`}>{label}:</dt>
+                    <dd className={`break-words text-foreground ${value === String(info.pages) ? 'font-semibold' : ''} ${i >= 3 ? 'border-t border-border pt-3' : ''}`}>{value}</dd>
+                  </React.Fragment>
+                ))}
+              </dl>
+            )}
+          </div>
+        )}
       </div>
-    </div>
+    </ToolLayout>
   )
 }

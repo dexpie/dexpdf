@@ -1,7 +1,28 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
-import { FileDiff, Braces } from 'lucide-react'
+import { CheckCircle2, FileDiff } from 'lucide-react'
 import * as Diff from 'diff'
+
+// Deep-sort object keys so semantically equal JSON with different key order
+// does not produce false diffs.
+function sortKeysDeep(value) {
+    if (Array.isArray(value)) return value.map(sortKeysDeep)
+    if (value && typeof value === 'object') {
+        return Object.fromEntries(
+            Object.keys(value).sort().map(key => [key, sortKeysDeep(value[key])])
+        )
+    }
+    return value
+}
+
+function parseSide(text, label) {
+    if (!text.trim()) return {}
+    try {
+        return JSON.parse(text)
+    } catch (e) {
+        throw new Error(`${label}: ${e.message}`)
+    }
+}
 
 export default function JsonDiffTool() {
     const [left, setLeft] = useState('{\n  "name": "DexPDF",\n  "version": 1.0\n}')
@@ -11,22 +32,22 @@ export default function JsonDiffTool() {
 
     useEffect(() => {
         try {
-            // Validate JSON
-            const lObj = JSON.parse(left)
-            const rObj = JSON.parse(right)
-
-            // Pretty print for better line diffing
-            const lStr = JSON.stringify(lObj, null, 2)
-            const rStr = JSON.stringify(rObj, null, 2)
-
-            const d = Diff.diffLines(lStr, rStr)
-            setDiffs(d)
+            const lStr = JSON.stringify(sortKeysDeep(parseSide(left, 'Original JSON')), null, 2)
+            const rStr = JSON.stringify(sortKeysDeep(parseSide(right, 'New JSON')), null, 2)
+            setDiffs(Diff.diffLines(lStr, rStr))
             setError(null)
         } catch (e) {
-            setError("Invalid JSON on one or both sides.")
+            setError(e.message)
             setDiffs([])
         }
     }, [left, right])
+
+    const counts = useMemo(() => ({
+        added: diffs.filter(p => p.added).reduce((n, p) => n + p.value.split('\n').filter(Boolean).length, 0),
+        removed: diffs.filter(p => p.removed).reduce((n, p) => n + p.value.split('\n').filter(Boolean).length, 0),
+    }), [diffs])
+
+    const identical = !error && diffs.length > 0 && diffs.every(p => !p.added && !p.removed)
 
     return (
         <ToolLayout title="JSON Diff" description="Compare two JSON objects semantically.">
@@ -57,8 +78,13 @@ export default function JsonDiffTool() {
                     <div className="bg-slate-800 p-4 border-b border-slate-700 flex justify-between items-center">
                         <div className="flex items-center gap-2 font-bold text-muted-foreground">
                             <FileDiff className="w-5 h-5" /> Semantic Difference
+                            <span className="text-xs font-bold text-green-400">+{counts.added}</span>
+                            <span className="text-xs font-bold text-red-400">−{counts.removed}</span>
+                            {identical && (
+                                <span className="flex items-center gap-1 text-xs font-bold text-green-400"><CheckCircle2 className="w-4 h-4" /> Identical</span>
+                            )}
                         </div>
-                        {error && <span className="text-red-400 text-xs font-bold bg-red-900/50 px-3 py-1 rounded-full">{error}</span>}
+                        {error && <span className="text-red-400 text-xs font-bold bg-red-900/50 px-3 py-1 rounded-full max-w-[60%] truncate" title={error}>{error}</span>}
                     </div>
 
                     <div className="flex-1 overflow-auto p-0 font-mono text-sm">

@@ -302,7 +302,13 @@ export default function UniversalBatchProcessor({
                                     <div className="file-icon">
                                         {progress[index]?.status === 'completed' ? '✅' :
                                             progress[index]?.status === 'error' ? '❌' :
-                                                progress[index]?.status === 'processing' ? '⏳' : '📄'}
+                                                progress[index]?.status === 'processing' ? (
+                                                    <span className="flex items-end gap-1" aria-label="Processing">
+                                                        <span className="dex-bounce-dot bg-primary" />
+                                                        <span className="dex-bounce-dot bg-green-500" style={{ animationDelay: '0.15s' }} />
+                                                        <span className="dex-bounce-dot bg-amber-500" style={{ animationDelay: '0.3s' }} />
+                                                    </span>
+                                                ) : '📄'}
                                     </div>
                                     <div className="file-details">
                                         <div className="file-name">{file.name}</div>
@@ -373,7 +379,7 @@ export default function UniversalBatchProcessor({
                     </div>
                     <div className="global-progress-bar">
                         <div
-                            className="global-progress-fill"
+                            className="global-progress-fill dex-shimmer-fill"
                             style={{ width: `${globalProgress}%` }}
                         />
                     </div>

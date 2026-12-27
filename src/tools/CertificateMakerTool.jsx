@@ -132,7 +132,7 @@ export default function CertificateMakerTool() {
                     <div className="bg-card dark:bg-slate-800 p-6 rounded-2xl shadow-lg border border-border dark:border-slate-700">
                         <div className="flex gap-4 mb-6">
                             {['gold', 'blue', 'classic'].map(t => (
-                                <button key={t} onClick={() => setTheme(t)} className={`flex-1 p-2 capitalize rounded-lg border-2 font-bold text-sm transition-all ${theme === t ? 'border-blue-500 bg-primary/10 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400' : 'border-border dark:border-slate-700 text-muted-foreground dark:text-muted-foreground'}`}>
+                                <button key={t} onClick={() => setTheme(t)} className={`flex-1 p-2 capitalize rounded-lg border-2 font-bold text-sm transition-all ${theme === t ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground'}`}>
                                     {t}
                                 </button>
                             ))}
@@ -173,7 +173,7 @@ export default function CertificateMakerTool() {
                                     </div>
 
                                     <div className="py-8">
-                                        <div className="text-7xl text-blue-600" style={{ fontFamily: '"Great Vibes", cursive' }}>
+                                        <div className="text-7xl text-primary" style={{ fontFamily: '"Great Vibes", cursive' }}>
                                             {data.recipient}
                                         </div>
                                         <div className="h-0.5 w-2/3 max-w-lg bg-secondary mx-auto mt-4"></div>
@@ -198,7 +198,7 @@ export default function CertificateMakerTool() {
                                         <div className="mb-4">
                                             <div className={`w-24 h-24 rounded-full flex items-center justify-center border-4 border-dashed
                                                 ${theme === 'gold' ? 'bg-yellow-100 border-yellow-600 text-yellow-700' : ''}
-                                                ${theme === 'blue' ? 'bg-blue-100 border-blue-900 text-blue-900' : ''}
+                                                ${theme === 'blue' ? 'bg-primary/10 border-blue-900 text-blue-900' : ''}
                                                 ${theme === 'classic' ? 'bg-gray-100 border-gray-800 text-gray-800' : ''}
                                              `}>
                                                 <Award className="w-12 h-12" />
@@ -247,7 +247,7 @@ export default function CertificateMakerTool() {
                             </div>
 
                             <div className="py-8">
-                                <div className="text-7xl text-blue-600" style={{ fontFamily: '"Great Vibes", cursive' }}>
+                                <div className="text-7xl text-primary" style={{ fontFamily: '"Great Vibes", cursive' }}>
                                     {data.recipient}
                                 </div>
                                 <div className="h-0.5 w-2/3 max-w-lg bg-secondary mx-auto mt-4"></div>
@@ -272,7 +272,7 @@ export default function CertificateMakerTool() {
                                 <div className="mb-4">
                                     <div className={`w-24 h-24 rounded-full flex items-center justify-center border-4 border-dashed
                                         ${theme === 'gold' ? 'bg-yellow-100 border-yellow-600 text-yellow-700' : ''}
-                                        ${theme === 'blue' ? 'bg-blue-100 border-blue-900 text-blue-900' : ''}
+                                        ${theme === 'blue' ? 'bg-primary/10 border-blue-900 text-blue-900' : ''}
                                         ${theme === 'classic' ? 'bg-gray-100 border-gray-800 text-gray-800' : ''}
                                         `}>
                                         <Award className="w-12 h-12" />

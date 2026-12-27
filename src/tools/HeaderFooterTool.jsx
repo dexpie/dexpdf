@@ -6,6 +6,9 @@ import { useTranslation } from 'react-i18next'
 import { motion, AnimatePresence } from 'framer-motion'
 import { AlignLeft, AlignCenter, AlignRight, Type, Settings, Save, X, FileText, AlertTriangle } from 'lucide-react'
 import ResultPage from '../components/common/ResultPage'
+import { configurePdfWorker } from '../utils/pdfWorker'
+
+configurePdfWorker()
 
 /**
  * HeaderFooterTool - Add header or footer to PDF pages
@@ -321,7 +324,7 @@ export default function HeaderFooterTool() {
             >
               {busy ? (
                 <>
-                  <div className="w-5 h-5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+                  <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
                   Processing...
                 </>
               ) : (

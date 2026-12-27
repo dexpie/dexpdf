@@ -1,6 +1,9 @@
-﻿import React, { useState, useEffect } from 'react'
+﻿import React, { useState } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
-import { Binary, Hash, Copy } from 'lucide-react'
+import { Binary, Check, Hash, Copy } from 'lucide-react'
+import { useCopied } from '../hooks/useCopied'
+
+const PREFIXES = { bin: '0b', oct: '0o', dec: '', hex: '0x' }
 
 export default function BaseConverterTool() {
     const [values, setValues] = useState({
@@ -24,22 +27,17 @@ export default function BaseConverterTool() {
         }
 
         try {
-            const num = parseInt(cleanVal, type === 'bin' ? 2 : type === 'oct' ? 8 : type === 'dec' ? 10 : 16)
-            if (!isNaN(num)) {
-                setValues({
-                    bin: num.toString(2),
-                    oct: num.toString(8),
-                    dec: num.toString(10),
-                    hex: num.toString(16).toUpperCase()
-                })
-            }
-        } catch (e) {
-            console.error(e)
+            // BigInt keeps full precision for inputs beyond 2^53.
+            const num = BigInt(PREFIXES[type] + cleanVal)
+            setValues({
+                bin: num.toString(2),
+                oct: num.toString(8),
+                dec: num.toString(10),
+                hex: num.toString(16).toUpperCase()
+            })
+        } catch {
+            // Invalid digit sequence for the base — keep the last valid values.
         }
-    }
-
-    const copy = (txt) => {
-        navigator.clipboard.writeText(txt)
     }
 
     return (
@@ -79,11 +77,12 @@ export default function BaseConverterTool() {
 }
 
 function BaseInput({ label, value, onChange, icon, color }) {
+    const { copied, copy } = useCopied()
     const colorClasses = {
-        blue: { ring: 'focus-within:ring-blue-100', text: 'text-blue-600', bg: 'bg-primary/10' },
-        purple: { ring: 'focus-within:ring-purple-100', text: 'text-purple-600', bg: 'bg-purple-50' },
-        green: { ring: 'focus-within:ring-green-100', text: 'text-green-600', bg: 'bg-emerald-500/10' },
-        orange: { ring: 'focus-within:ring-orange-100', text: 'text-orange-600', bg: 'bg-orange-50' }
+        blue: { ring: 'focus-within:ring-ring', text: 'text-primary', bg: 'bg-primary/10' },
+        purple: { ring: 'focus-within:ring-purple-500/30', text: 'text-purple-600 dark:text-purple-300', bg: 'bg-purple-50 dark:bg-purple-500/10' },
+        green: { ring: 'focus-within:ring-emerald-500/30', text: 'text-green-600 dark:text-green-300', bg: 'bg-emerald-500/10' },
+        orange: { ring: 'focus-within:ring-orange-500/30', text: 'text-orange-600 dark:text-orange-300', bg: 'bg-orange-50 dark:bg-orange-500/10' }
     }
     const theme = colorClasses[color] || colorClasses.blue
 
@@ -94,14 +93,19 @@ function BaseInput({ label, value, onChange, icon, color }) {
                     <div className={`p-2 rounded-lg ${theme.bg}`}>{icon}</div>
                     {label}
                 </div>
-                <button onClick={() => navigator.clipboard.writeText(value)} className="text-muted-foreground hover:text-muted-foreground">
-                    <Copy className="w-4 h-4" />
+                <button
+                    onClick={() => copy(value)}
+                    disabled={!value}
+                    aria-label={copied ? `${label} copied` : `Copy ${label}`}
+                    className="text-muted-foreground hover:text-foreground disabled:opacity-40"
+                >
+                    {copied ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
                 </button>
             </div>
             <input
                 value={value}
                 onChange={e => onChange(e.target.value)}
-                className="w-full text-2xl font-mono font-bold text-foreground outline-none placeholder:text-slate-200"
+                className="w-full text-2xl font-mono font-bold text-foreground outline-none placeholder:text-muted-foreground/50"
                 placeholder="0"
                 spellCheck={false}
             />

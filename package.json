@@ -10,10 +10,15 @@
     "test": "vitest run",
     "audit:tools": "node scripts/audit-tools.mjs",
     "smoke:tools": "node scripts/smoke-tools.mjs",
+    "seo:pages": "node scripts/seo/generate-static-pages.mjs",
+    "seo:push": "node scripts/seo/index-push.mjs",
+    "seo:backlinks": "node scripts/seo/backlink-blast.mjs",
+    "seo:ctr": "node scripts/seo/ctr-bot.mjs",
     "verify": "npm run audit:tools && npx tsc --noEmit && npm run build && npm run smoke:tools"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
+    "@paddleocr/paddleocr-js": "^0.4.2",
     "@radix-ui/react-slot": "^1.0.2",
     "canvas-confetti": "^1.9.4",
     "chart.js": "^4.5.1",
@@ -47,7 +52,7 @@
     "papaparse": "^5.5.3",
     "pdf-lib": "^1.17.1",
     "pdf-lib-plus-encrypt": "^1.1.0",
-    "pdfjs-dist": "^3.11.174",
+    "pdfjs-dist": "^4.10.38",
     "pptxgenjs": "^4.0.1",
     "qr-code-styling": "^1.9.2",
     "qrcode.react": "^4.2.0",
@@ -67,7 +72,8 @@
     "tailwind-merge": "^2.6.0",
     "tesseract.js": "^7.0.0",
     "ua-parser-js": "^2.0.7",
-    "uuid": "^13.0.0"
+    "uuid": "^13.0.0",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@types/node": "20.11.24",

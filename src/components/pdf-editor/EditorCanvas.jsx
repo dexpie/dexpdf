@@ -97,7 +97,7 @@ export default function EditorCanvas({
             {loading && (
                 <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
                     <div className="flex flex-col items-center">
-                        <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-2"></div>
+                        <span className="flex items-end gap-1.5 mb-2" aria-hidden="true"><span className="dex-bounce-dot bg-primary" /><span className="dex-bounce-dot bg-green-500" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-amber-500" style={{ animationDelay: '0.3s' }} /></span>
                         <div className="text-sm font-medium text-slate-600">Rendering PDF...</div>
                     </div>
                 </div>

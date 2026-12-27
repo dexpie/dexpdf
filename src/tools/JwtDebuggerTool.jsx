@@ -22,9 +22,13 @@ export default function JwtDebuggerTool() {
 
             const decode = (str) => {
                 try {
-                    return JSON.parse(atob(str.replace(/-/g, '+').replace(/_/g, '/')))
+                    const base64 = str.replace(/-/g, '+').replace(/_/g, '/')
+                    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')
+                    const binary = atob(padded)
+                    const bytes = Uint8Array.from(binary, c => c.charCodeAt(0))
+                    return JSON.parse(new TextDecoder().decode(bytes))
                 } catch (e) {
-                    throw new Error('Failed to decode Base64')
+                    throw new Error('Failed to decode Base64url segment')
                 }
             }
 
@@ -52,7 +56,7 @@ export default function JwtDebuggerTool() {
                             value={token}
                             onChange={e => setToken(e.target.value)}
                             placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                            className={`w-full h-64 bg-secondary border-2 rounded-xl p-4 font-mono text-sm resize-none outline-none focus:ring-2 ring-blue-500 break-all
+                            className={`w-full h-64 bg-secondary border-2 rounded-xl p-4 font-mono text-sm resize-none outline-none focus:ring-2 ring-primary break-all
                                 ${error ? 'border-red-300 bg-destructive/10 text-red-800' : 'border-border text-foreground'}
                             `}
                         />
@@ -92,7 +96,7 @@ export default function JwtDebuggerTool() {
                     {/* Signature (Visual Only) */}
                     <div className="bg-secondary p-4 rounded-2xl border border-border relative overflow-hidden opacity-75">
                         <div className="absolute top-0 left-0 w-2 h-full bg-blue-400"></div>
-                        <h3 className="text-blue-400 font-bold mb-1 uppercase text-xs tracking-wider">Signature</h3>
+                        <h3 className="text-primary font-bold mb-1 uppercase text-xs tracking-wider">Signature</h3>
                         <div className="text-muted-foreground text-xs italic">Signature verification requires server-side secret.</div>
                     </div>
                 </div>

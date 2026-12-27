@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
-import { Monitor, Cpu, Smartphone, Layers, Maximize } from 'lucide-react'
+import ProcessingAnimation from '../components/common/ProcessingAnimation'
+import { Monitor, Cpu, Maximize } from 'lucide-react'
 
 export default function DeviceInfoTool() {
     const [info, setInfo] = useState(null)
@@ -37,7 +38,15 @@ export default function DeviceInfoTool() {
         return () => window.removeEventListener('resize', getInfo)
     }, [])
 
-    if (!info) return null
+    if (!info) {
+        return (
+            <ToolLayout title="Device Information" description="Detailed specs about your screen and hardware.">
+                <div className="max-w-4xl mx-auto p-12 bg-card border border-border rounded-3xl">
+                    <ProcessingAnimation label="Reading device information…" />
+                </div>
+            </ToolLayout>
+        )
+    }
 
     return (
         <ToolLayout title="Device Information" description="Detailed specs about your screen and hardware.">
@@ -45,7 +54,7 @@ export default function DeviceInfoTool() {
                 {/* Screen Info */}
                 <div className="bg-card p-6 rounded-3xl shadow-lg border border-border">
                     <div className="flex items-center gap-3 mb-6">
-                        <div className="p-3 bg-blue-100 text-blue-600 rounded-xl">
+                        <div className="p-3 bg-primary/10 text-primary rounded-xl">
                             <Monitor className="w-6 h-6" />
                         </div>
                         <h3 className="text-xl font-bold text-foreground">Screen Display</h3>
@@ -54,6 +63,7 @@ export default function DeviceInfoTool() {
                         <InfoRow label="Resolution" value={`${info.screen.width} x ${info.screen.height}`} />
                         <InfoRow label="Available Space" value={`${info.screen.availWidth} x ${info.screen.availHeight}`} />
                         <InfoRow label="Color Depth" value={`${info.screen.colorDepth}-bit`} />
+                        <InfoRow label="Pixel Depth" value={`${info.screen.pixelDepth}-bit`} />
                         <InfoRow label="Pixel Ratio" value={`${info.window.devicePixelRatio}x`} />
                         <InfoRow label="Orientation" value={info.screen.orientation} />
                     </div>
@@ -62,7 +72,7 @@ export default function DeviceInfoTool() {
                 {/* Window Info */}
                 <div className="bg-card p-6 rounded-3xl shadow-lg border border-border">
                     <div className="flex items-center gap-3 mb-6">
-                        <div className="p-3 bg-purple-100 text-purple-600 rounded-xl">
+                        <div className="p-3 bg-primary/10 text-primary rounded-xl">
                             <Maximize className="w-6 h-6" />
                         </div>
                         <h3 className="text-xl font-bold text-foreground">Viewport / Window</h3>
@@ -82,7 +92,7 @@ export default function DeviceInfoTool() {
                 {/* Hardware Info */}
                 <div className="bg-card p-6 rounded-3xl shadow-lg border border-border md:col-span-2">
                     <div className="flex items-center gap-3 mb-6">
-                        <div className="p-3 bg-orange-100 text-orange-600 rounded-xl">
+                        <div className="p-3 bg-primary/10 text-primary rounded-xl">
                             <Cpu className="w-6 h-6" />
                         </div>
                         <h3 className="text-xl font-bold text-foreground">Hardware & System</h3>
@@ -105,6 +115,9 @@ export default function DeviceInfoTool() {
                         <InfoRow label="Platform" value={info.hardware.platform} />
                         <InfoRow label="Language" value={info.hardware.language} />
                     </div>
+                    <p className="mt-4 text-xs font-bold text-muted-foreground">
+                        Memory is the browser&apos;s own coarse estimate (Chromium reports a capped bucket, other browsers may not report it at all).
+                    </p>
                 </div>
             </div>
         </ToolLayout>
@@ -113,7 +126,7 @@ export default function DeviceInfoTool() {
 
 function InfoRow({ label, value }) {
     return (
-        <div className="flex justify-between items-center py-2 border-b border-slate-50 last:border-0">
+        <div className="flex justify-between items-center py-2 border-b border-border last:border-0">
             <span className="text-muted-foreground font-medium text-sm">{label}</span>
             <span className="font-bold text-foreground text-right">{value}</span>
         </div>

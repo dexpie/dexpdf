@@ -15,7 +15,7 @@ export default function TermsPage() {
       <article className="mx-auto max-w-4xl">
         <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Back to DexPDF</Link>
         <div className="mt-8 flex items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600"><FileCheck2 className="h-6 w-6" /></div>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><FileCheck2 className="h-6 w-6" /></div>
           <div>
             <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">Legal</p>
             <h1 className="mt-2 text-4xl font-black tracking-[-0.04em] text-foreground md:text-5xl">Terms of Service</h1>
@@ -32,7 +32,7 @@ export default function TermsPage() {
           <section><h2 className="text-xl font-black text-foreground">6. Changes and contact</h2><p className="mt-3">The service and these terms may change as tools and providers evolve. Continued use after an update means you accept the revised terms. Add the operator’s legal contact email before launch.</p></section>
         </div>
 
-        <div className="mt-10 rounded-2xl border border-blue-200 bg-blue-50/70 p-5 text-sm leading-6 text-blue-950 dark:border-blue-500/20 dark:bg-blue-950/20 dark:text-blue-100">This page is a product transparency baseline, not legal advice. Have local counsel review the final terms, especially if DexPDF will serve Indonesian users commercially.</div>
+        <div className="mt-10 rounded-2xl border border-primary/30 bg-primary/5 p-5 text-sm leading-6 text-foreground dark:border-primary/20 dark:bg-primary/10 dark:text-foreground">This page is a product transparency baseline, not legal advice. Have local counsel review the final terms, especially if DexPDF will serve Indonesian users commercially.</div>
       </article>
     </main>
   )

@@ -78,5 +78,12 @@
     },
     "footer": {
         "copyright": "© {{year}} DexPDF tool PDF yang mengutamakan browser"
+    },
+    "meta": {
+        "format": "Format",
+        "no_file_limit": "Tanpa batas ukuran",
+        "processing_local": "Berjalan di browser — file tetap di perangkat ini",
+        "processing_mixed": "Lokal secara default, cloud hanya jika kamu pilih",
+        "processing_server": "Memakai API key Gemini milikmu dari browser"
     }
 }

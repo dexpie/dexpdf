@@ -46,16 +46,25 @@ async function extractTableFromPage(page) {
   rows.sort((a, b) => b.y - a.y)
   rows.forEach(row => row.items.sort((a, b) => a.x - b.x))
 
-  // Use the most common left edges as column anchors. Unlike the previous
-  // boundary-based approach, this prevents every word width from becoming a
-  // new column and keeps sparse rows aligned.
-  const anchors = []
+  // Column anchors are left edges that recur across multiple rows. A column
+  // boundary in a real table lines up row after row, while words inside
+  // prose lines produce one-off x positions - keeping only recurring edges
+  // prevents every wrapped word from becoming its own column.
   const anchorTolerance = 12
-  items.map(item => item.x).sort((a, b) => a - b).forEach(x => {
-    const anchor = anchors.find(value => Math.abs(value - x) <= anchorTolerance)
-    if (anchor == null) anchors.push(x)
+  const clusters = []
+  rows.forEach((row, rowIndex) => {
+    row.items.forEach(item => {
+      let cluster = clusters.find(c => Math.abs(c.x - item.x) <= anchorTolerance)
+      if (!cluster) {
+        cluster = { x: item.x, rowIndexes: new Set() }
+        clusters.push(cluster)
+      }
+      cluster.rowIndexes.add(rowIndex)
+    })
   })
-  anchors.sort((a, b) => a - b)
+  const frequent = clusters.filter(c => c.rowIndexes.size >= 2)
+  const chosen = frequent.length >= 2 ? frequent : clusters
+  const anchors = chosen.map(c => c.x).sort((a, b) => a - b)
 
   return rows.map(row => {
     const cells = new Array(Math.max(anchors.length, 1)).fill('')
@@ -150,6 +159,24 @@ export default function PdfToExcelTool() {
     return (n / (1024 * 1024)).toFixed(2) + ' MB'
   }
 
+  async function buildOutputBlob(rows) {
+    if (outputFormat === 'xlsx') {
+      const XLSX = await import('xlsx')
+      const ws = XLSX.utils.aoa_to_sheet(rows)
+      const colCount = rows.reduce((max, row) => Math.max(max, row.length), 0)
+      ws['!cols'] = Array.from({ length: colCount }, (_, col) => {
+        const longest = rows.reduce((max, row) => Math.max(max, String(row[col] ?? '').length), 0)
+        return { wch: Math.min(60, Math.max(10, longest + 2)) }
+      })
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, 'Sheet1')
+      const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' })
+      return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    }
+    const csv = Papa.unparse(rows)
+    return new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+  }
+
   async function convert() {
     if (!file) {
       setErrorMsg('Please select a PDF file first.')
@@ -196,9 +223,9 @@ export default function PdfToExcelTool() {
 
       setProgress(85)
 
-      // Generate CSV
-      const csv = Papa.unparse(allRows)
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+      // Generate output in the selected format (CSV or XLSX)
+      if (downloadUrl) URL.revokeObjectURL(downloadUrl)
+      const blob = await buildOutputBlob(allRows)
 
       setProgress(95)
 
@@ -209,7 +236,7 @@ export default function PdfToExcelTool() {
 
       const a = document.createElement('a')
       a.href = url
-      a.download = getOutputFilename(outputFileName, 'csv')
+      a.download = getOutputFilename(outputFileName, outputFormat)
       a.click()
 
       triggerConfetti()
@@ -256,8 +283,7 @@ export default function PdfToExcelTool() {
       }
       await pdf.destroy()
 
-      const csv = Papa.unparse(allRows)
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+      const blob = await buildOutputBlob(allRows)
       onProgress(100)
       return blob
     } catch (error) {
@@ -266,6 +292,7 @@ export default function PdfToExcelTool() {
   }
 
   const resetFile = () => {
+    if (downloadUrl) URL.revokeObjectURL(downloadUrl)
     setFile(null)
     setThumbnail(null)
     setPageCount(0)
@@ -278,8 +305,8 @@ export default function PdfToExcelTool() {
 
   return (
     <ToolLayout
-      title="PDF Table to CSV"
-      description="Heuristically extract aligned table text from PDF into CSV"
+      title="PDF Table to Excel/CSV"
+      description="Heuristically extract aligned table text from PDF into Excel (.xlsx) or CSV"
     >
       {/* Mode Switcher */}
       <div className="flex justify-center gap-2 mb-8">
@@ -291,7 +318,7 @@ export default function PdfToExcelTool() {
               : 'bg-secondary text-muted-foreground hover:bg-muted'
           }`}
         >
-          📄 Single File
+          Single File
         </button>
         <button
           onClick={() => setBatchMode(true)}
@@ -301,18 +328,32 @@ export default function PdfToExcelTool() {
               : 'bg-secondary text-muted-foreground hover:bg-muted'
           }`}
         >
-          🔄 Batch Convert
+          Batch Convert
         </button>
       </div>
 
       {batchMode ? (
+        <>
+        <div className="flex items-center justify-center gap-3 mb-6">
+          <label className="text-sm font-bold text-muted-foreground" htmlFor="pdf2excel-batch-format">Output format</label>
+          <select
+            id="pdf2excel-batch-format"
+            value={outputFormat}
+            onChange={(e) => setOutputFormat(e.target.value)}
+            className="p-2.5 rounded-xl border border-border bg-secondary font-bold text-foreground outline-none focus:ring-2 focus:ring-primary"
+          >
+            <option value="csv">CSV (.csv)</option>
+            <option value="xlsx">Excel (.xlsx)</option>
+          </select>
+        </div>
         <UniversalBatchProcessor
-          toolName="PDF Table to CSV"
+          toolName="PDF Table to Excel/CSV"
           processFile={processBatchFile}
           acceptedTypes=".pdf"
-          outputExtension=".csv"
+          outputExtension={outputFormat === 'xlsx' ? '.xlsx' : '.csv'}
           maxFiles={50}
         />
+        </>
       ) : (
         <div className="flex flex-col gap-6">
 
@@ -334,11 +375,11 @@ export default function PdfToExcelTool() {
               title="Data Extracted Successfully!"
               description="Your table data is ready to open in Excel."
               downloadUrl={downloadUrl}
-              downloadFilename={getOutputFilename(outputFileName, 'csv')}
+              downloadFilename={getOutputFilename(outputFileName, outputFormat)}
               sourceFile={{
-                name: file?.name || 'data.csv',
+                name: file?.name || `data.${outputFormat}`,
                 size: file?.size || 0,
-                type: 'text/csv'
+                type: outputFormat === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv'
               }}
               toolId="pdf2excel"
               onReset={resetFile}
@@ -463,7 +504,20 @@ export default function PdfToExcelTool() {
                     label="Output Filename"
                   />
 
-                  <div className="flex items-end">
+                  <div className="flex flex-col gap-3 justify-end">
+                    <div>
+                      <label className="block text-sm font-medium text-foreground mb-1.5" htmlFor="pdf2excel-format">Output Format</label>
+                      <select
+                        id="pdf2excel-format"
+                        value={outputFormat}
+                        onChange={(e) => setOutputFormat(e.target.value)}
+                        disabled={busy}
+                        className="w-full p-2.5 rounded-xl border border-border bg-secondary font-bold text-foreground outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
+                      >
+                        <option value="csv">CSV (.csv)</option>
+                        <option value="xlsx">Excel (.xlsx)</option>
+                      </select>
+                    </div>
                     <button
                       onClick={resetFile}
                       disabled={busy}
@@ -481,13 +535,13 @@ export default function PdfToExcelTool() {
                 >
                   {busy ? (
                     <>
-                      <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                      <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
                       Extracting... {progress}%
                     </>
                   ) : (
                     <>
                       <FileOutput className="w-5 h-5" />
-                      Extract to CSV
+                      Extract to {outputFormat === 'xlsx' ? 'Excel (.xlsx)' : 'CSV'}
                     </>
                   )}
                 </button>

@@ -1,19 +1,22 @@
-﻿import React, { useState, useEffect } from 'react'
+import React, { useState, useMemo } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
 import { ArrowLeftRight, Ruler, Scale, Thermometer, Gauge, HardDrive } from 'lucide-react'
 
+// Factors are "units per base unit", derived from exact definitions
+// (1 in = 0.0254 m, 1 lb = 0.45359237 kg, 1 mi = 1609.344 m, ...).
+// Data units use binary (1024-based) factors.
 const CATEGORIES = {
     length: {
         icon: Ruler,
         units: {
             m: 1,
-            km: 0.001,
+            km: 1 / 1000,
             cm: 100,
             mm: 1000,
-            in: 39.3701,
-            ft: 3.28084,
-            yd: 1.09361,
-            mi: 0.000621371
+            in: 1 / 0.0254,
+            ft: 1 / 0.3048,
+            yd: 1 / 0.9144,
+            mi: 1 / 1609.344
         }
     },
     weight: {
@@ -22,8 +25,8 @@ const CATEGORIES = {
             kg: 1,
             g: 1000,
             mg: 1000000,
-            lb: 2.20462,
-            oz: 35.274
+            lb: 1 / 0.45359237,
+            oz: 16 / 0.45359237
         }
     },
     speed: {
@@ -31,8 +34,8 @@ const CATEGORIES = {
         units: {
             'm/s': 1,
             'km/h': 3.6,
-            'mph': 2.23694,
-            'kn': 1.94384
+            'mph': 3600 / 1609.344,
+            'kn': 3600 / 1852
         }
     },
     data: {
@@ -42,10 +45,18 @@ const CATEGORIES = {
             KB: 1 / 1024,
             MB: 1 / (1024 * 1024),
             GB: 1 / (1024 * 1024 * 1024),
-            TB: 1 / (1024 * 1024 * 1024 * 1024)
+            TB: 1 / (1024 ** 4)
         }
     }
     // Temp is special case (formula based)
+}
+
+const TEMP_UNITS = ['C', 'F', 'K']
+
+function formatResult(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return String(value ?? '')
+    if (value !== 0 && Math.abs(value) < 0.000001) return value.toExponential(4)
+    return value.toLocaleString('en-US', { maximumFractionDigits: 10 })
 }
 
 export default function UnitConverterTool() {
@@ -53,50 +64,44 @@ export default function UnitConverterTool() {
     const [fromUnit, setFromUnit] = useState('m')
     const [toUnit, setToUnit] = useState('ft')
     const [amount, setAmount] = useState(1)
-    const [result, setResult] = useState(0)
 
-    // Reset units when category changes
-    useEffect(() => {
-        if (category === 'temp') {
+    const changeCategory = (next) => {
+        setCategory(next)
+        if (next === 'temp') {
             setFromUnit('C')
             setToUnit('F')
         } else {
-            const units = Object.keys(CATEGORIES[category].units)
+            const units = Object.keys(CATEGORIES[next].units)
             setFromUnit(units[0])
             setToUnit(units[1] || units[0])
         }
-    }, [category])
+    }
 
-    useEffect(() => {
-        calculate()
-    }, [amount, fromUnit, toUnit, category])
-
-    const calculate = () => {
+    const result = useMemo(() => {
         const val = parseFloat(amount)
-        if (isNaN(val)) { setResult(''); return }
+        if (Number.isNaN(val)) return ''
 
         if (category === 'temp') {
-            let res = val
-            if (fromUnit === 'C' && toUnit === 'F') res = (val * 9 / 5) + 32
-            else if (fromUnit === 'F' && toUnit === 'C') res = (val - 32) * 5 / 9
-            else if (fromUnit === 'C' && toUnit === 'K') res = val + 273.15
-            else if (fromUnit === 'K' && toUnit === 'C') res = val - 273.15
-            else if (fromUnit === 'F' && toUnit === 'K') res = (val - 32) * 5 / 9 + 273.15
-            else if (fromUnit === 'K' && toUnit === 'F') res = (val - 273.15) * 9 / 5 + 32
-            setResult(res)
-            return
+            if (fromUnit === 'C' && toUnit === 'F') return (val * 9 / 5) + 32
+            if (fromUnit === 'F' && toUnit === 'C') return (val - 32) * 5 / 9
+            if (fromUnit === 'C' && toUnit === 'K') return val + 273.15
+            if (fromUnit === 'K' && toUnit === 'C') return val - 273.15
+            if (fromUnit === 'F' && toUnit === 'K') return (val - 32) * 5 / 9 + 273.15
+            if (fromUnit === 'K' && toUnit === 'F') return (val - 273.15) * 9 / 5 + 32
+            return val
         }
 
-        const cat = CATEGORIES[category]
-        const base = val / cat.units[fromUnit]
-        const final = base * cat.units[toUnit]
-        setResult(final)
-    }
+        const units = CATEGORIES[category].units
+        if (!(fromUnit in units) || !(toUnit in units)) return ''
+        return (val / units[fromUnit]) * units[toUnit]
+    }, [amount, category, fromUnit, toUnit])
 
     const swap = () => {
         setFromUnit(toUnit)
         setToUnit(fromUnit)
     }
+
+    const unitOptions = category === 'temp' ? TEMP_UNITS : Object.keys(CATEGORIES[category].units)
 
     return (
         <ToolLayout title="Unit Converter" description="Convert length, weight, temperature, and more.">
@@ -108,11 +113,11 @@ export default function UnitConverterTool() {
                         return (
                             <button
                                 key={c}
-                                onClick={() => setCategory(c)}
+                                onClick={() => changeCategory(c)}
                                 className={`
                                     flex items-center gap-2 px-6 py-3 rounded-full font-bold capitalize transition-all
                                     ${category === c
-                                        ? 'bg-blue-600 text-white shadow-lg scale-105'
+                                        ? 'bg-primary text-primary-foreground shadow-lg scale-105'
                                         : 'bg-card text-muted-foreground hover:bg-secondary shadow-sm'}
                                 `}
                             >
@@ -121,11 +126,11 @@ export default function UnitConverterTool() {
                         )
                     })}
                     <button
-                        onClick={() => setCategory('temp')}
+                        onClick={() => changeCategory('temp')}
                         className={`
                             flex items-center gap-2 px-6 py-3 rounded-full font-bold capitalize transition-all
                             ${category === 'temp'
-                                ? 'bg-orange-500 text-white shadow-lg scale-105'
+                                ? 'bg-primary text-primary-foreground shadow-lg scale-105'
                                 : 'bg-card text-muted-foreground hover:bg-secondary shadow-sm'}
                         `}
                     >
@@ -143,19 +148,14 @@ export default function UnitConverterTool() {
                                 type="number"
                                 value={amount}
                                 onChange={e => setAmount(e.target.value)}
-                                className="w-full text-3xl font-bold bg-secondary p-4 rounded-xl border border-border outline-none focus:ring-2 ring-blue-500"
+                                className="w-full text-3xl font-bold bg-secondary p-4 rounded-xl border border-border outline-none focus:ring-2 ring-primary"
                             />
                             <select
                                 value={fromUnit}
                                 onChange={e => setFromUnit(e.target.value)}
                                 className="w-full p-3 rounded-xl bg-secondary font-bold text-foreground cursor-pointer"
                             >
-                                {category === 'temp'
-                                    ? ['C', 'F', 'K'].map(u => <option key={u} value={u}>{u}</option>)
-                                    : Object.keys(CATEGORIES[category].units).map(u => (
-                                        <option key={u} value={u}>{u}</option>
-                                    ))
-                                }
+                                {unitOptions.map(u => <option key={u} value={u}>{u}</option>)}
                             </select>
                         </div>
 
@@ -163,7 +163,8 @@ export default function UnitConverterTool() {
                         <div className="pt-6">
                             <button
                                 onClick={swap}
-                                className="p-4 bg-slate-900 text-white rounded-full hover:scale-110 hover:rotate-180 transition-all shadow-xl"
+                                aria-label="Swap units"
+                                className="p-4 bg-primary text-primary-foreground rounded-full hover:scale-110 transition-transform shadow-xl"
                             >
                                 <ArrowLeftRight className="w-6 h-6" />
                             </button>
@@ -172,20 +173,15 @@ export default function UnitConverterTool() {
                         {/* To */}
                         <div className="space-y-4">
                             <label className="block text-sm font-bold text-muted-foreground uppercase">To</label>
-                            <div className="w-full text-3xl font-bold bg-primary/10 text-blue-600 p-4 rounded-xl border border-blue-100 flex items-center overflow-hidden">
-                                {typeof result === 'number' ? result.toLocaleString('en-US', { maximumFractionDigits: 6 }) : result}
+                            <div className="w-full text-3xl font-bold bg-primary/10 text-primary p-4 rounded-xl border border-primary/20 flex items-center overflow-x-auto whitespace-nowrap" title={typeof result === 'number' ? String(result) : undefined}>
+                                {formatResult(result) || '—'}
                             </div>
                             <select
                                 value={toUnit}
                                 onChange={e => setToUnit(e.target.value)}
                                 className="w-full p-3 rounded-xl bg-secondary font-bold text-foreground cursor-pointer"
                             >
-                                {category === 'temp'
-                                    ? ['C', 'F', 'K'].map(u => <option key={u} value={u}>{u}</option>)
-                                    : Object.keys(CATEGORIES[category].units).map(u => (
-                                        <option key={u} value={u}>{u}</option>
-                                    ))
-                                }
+                                {unitOptions.map(u => <option key={u} value={u}>{u}</option>)}
                             </select>
                         </div>
                     </div>

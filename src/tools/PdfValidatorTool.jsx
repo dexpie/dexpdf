@@ -9,6 +9,9 @@ import { useTranslation } from 'react-i18next'
 import { motion, AnimatePresence } from 'framer-motion'
 import { CheckCircle, XCircle, AlertTriangle, FileCheck, FileX, FileText, Settings, RefreshCcw } from 'lucide-react'
 import ResultPage from '../components/common/ResultPage'
+import { configurePdfWorker } from '../utils/pdfWorker'
+
+configurePdfWorker()
 
 /**
  * Runs basic readability and structure checks, then optionally normalizes a PDF.

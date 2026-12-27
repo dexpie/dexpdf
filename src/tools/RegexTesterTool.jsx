@@ -1,19 +1,19 @@
 import React, { useState, useMemo } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
-import { Search, AlertTriangle, CheckCircle, Copy } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 
 export default function RegexTesterTool() {
     const [regexStr, setRegexStr] = useState('([A-Z])\\w+')
     const [flags, setFlags] = useState('gm')
     const [testString, setTestString] = useState('Welcome to DexPDF Tools 2024. This is a Regex Test.')
 
-    const { parts, error, matchCount } = useMemo(() => {
+    const { parts, error, matchCount, matches } = useMemo(() => {
         try {
-            if (!regexStr) return { parts: [{ text: testString, match: false }], error: null, matchCount: 0 }
+            if (!regexStr) return { parts: [{ text: testString, match: false }], error: null, matchCount: 0, matches: [] }
 
-            const regex = new RegExp(regexStr, flags)
             let lastIndex = 0
             const resultParts = []
+            const matchDetails = []
             let match
             let count = 0
 
@@ -32,6 +32,11 @@ export default function RegexTesterTool() {
 
                 // Add match
                 resultParts.push({ text: match[0], match: true })
+                matchDetails.push({
+                    text: match[0],
+                    index: match.index,
+                    groups: match.slice(1),
+                })
                 lastIndex = globalRegex.lastIndex
                 count++
 
@@ -46,9 +51,9 @@ export default function RegexTesterTool() {
                 resultParts.push({ text: testString.slice(lastIndex), match: false })
             }
 
-            return { parts: resultParts, error: null, matchCount: count }
+            return { parts: resultParts, error: null, matchCount: count, matches: matchDetails }
         } catch (e) {
-            return { parts: [{ text: testString, match: false }], error: e.message, matchCount: 0 }
+            return { parts: [{ text: testString, match: false }], error: e.message, matchCount: 0, matches: [] }
         }
     }, [regexStr, flags, testString])
 
@@ -84,7 +89,7 @@ export default function RegexTesterTool() {
                         <button
                             key={f}
                             onClick={() => toggleFlag(f)}
-                            className={`px-3 py-1 rounded-lg font-mono text-xs font-bold border transition-colors ${flags.includes(f) ? 'bg-blue-100 border-blue-200 text-blue-700' : 'bg-card border-border text-muted-foreground hover:border-[hsl(var(--hairline)/0.4)]'
+                            className={`px-3 py-1 rounded-lg font-mono text-xs font-bold border transition-colors ${flags.includes(f) ? 'bg-primary/10 border-primary/30 text-primary' : 'bg-card border-border text-muted-foreground hover:border-[hsl(var(--hairline)/0.4)]'
                                 }`}
                         >
                             {f}
@@ -115,12 +120,12 @@ export default function RegexTesterTool() {
                         <textarea
                             value={testString}
                             onChange={e => setTestString(e.target.value)}
-                            className="absolute inset-0 w-full h-full p-6 font-mono text-sm bg-transparent text-transparent z-10 caret-slate-800 resize-none outline-none selection:bg-blue-200/50"
+                            className="absolute inset-0 w-full h-full p-6 font-mono text-sm leading-normal bg-transparent text-transparent z-10 caret-foreground resize-none outline-none selection:bg-primary/30"
                             spellCheck={false}
                         />
 
                         {/* Highlight Layer */}
-                        <div className="absolute inset-0 w-full h-full p-6 font-mono text-sm pointer-events-none whitespace-pre-wrap break-words text-muted-foreground z-0">
+                        <div aria-hidden="true" className="absolute inset-0 w-full h-full p-6 font-mono text-sm leading-normal pointer-events-none whitespace-pre-wrap break-words text-muted-foreground z-0">
                             {parts.map((p, i) => (
                                 <span
                                     key={i}
@@ -132,6 +137,31 @@ export default function RegexTesterTool() {
                         </div>
                     </div>
                 </div>
+
+                {/* Match details */}
+                {matches.length > 0 && (
+                    <div className="bg-card rounded-3xl shadow-xl border border-border p-6">
+                        <h3 className="font-bold text-muted-foreground mb-4">Matches</h3>
+                        <ol className="space-y-2 max-h-64 overflow-auto">
+                            {matches.map((m, idx) => (
+                                <li key={idx} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-sm bg-secondary rounded-xl px-4 py-2">
+                                    <span className="font-bold text-primary">#{idx + 1}</span>
+                                    <span className="break-all text-foreground">&quot;{m.text}&quot;</span>
+                                    <span className="text-xs font-bold text-muted-foreground">index {m.index}</span>
+                                    {m.groups.length > 0 && (
+                                        <span className="text-xs text-muted-foreground">
+                                            groups: {m.groups.map((g, gi) => (
+                                                <span key={gi} className="ml-1 bg-card border border-border rounded px-1.5 py-0.5">
+                                                    {gi + 1}: {g === undefined ? '∅' : `"${g}"`}
+                                                </span>
+                                            ))}
+                                        </span>
+                                    )}
+                                </li>
+                            ))}
+                        </ol>
+                    </div>
+                )}
 
             </div>
         </ToolLayout>

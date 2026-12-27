@@ -1,7 +1,15 @@
 ﻿import React, { useState } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
-import { Shield, Fingerprint, Copy, RefreshCw } from 'lucide-react'
+import { Fingerprint, Copy, Check } from 'lucide-react'
 import CryptoJS from 'crypto-js'
+import { useCopied } from '../hooks/useCopied'
+
+const ACCENTS = {
+    blue: 'bg-blue-50 text-blue-700 border-blue-100 dark:bg-blue-500/10 dark:text-blue-300 dark:border-blue-500/20',
+    green: 'bg-green-50 text-green-700 border-green-100 dark:bg-green-500/10 dark:text-green-300 dark:border-green-500/20',
+    purple: 'bg-purple-50 text-purple-700 border-purple-100 dark:bg-purple-500/10 dark:text-purple-300 dark:border-purple-500/20',
+    red: 'bg-red-50 text-red-700 border-red-100 dark:bg-red-500/10 dark:text-red-300 dark:border-red-500/20',
+}
 
 export default function HashGeneratorTool() {
     const [input, setInput] = useState('')
@@ -31,7 +39,7 @@ export default function HashGeneratorTool() {
                         value={input}
                         onChange={e => generate(e.target.value)}
                         placeholder="Type something..."
-                        className="w-full p-4 bg-secondary border border-border rounded-xl outline-none focus:ring-2 ring-blue-500 font-mono text-sm h-24 resize-none"
+                        className="w-full p-4 bg-secondary border border-border rounded-xl outline-none focus:ring-2 ring-primary font-mono text-sm h-24 resize-none"
                     />
                 </div>
 
@@ -48,9 +56,10 @@ export default function HashGeneratorTool() {
 }
 
 function HashRow({ label, value, color }) {
+    const { copied, copy } = useCopied()
     return (
-        <div className={`bg-card rounded-2xl shadow-sm border border-border flex flex-col md:flex-row items-center overflow-hidden`}>
-            <div className={`w-full md:w-32 p-4 bg-${color}-50 text-${color}-600 font-bold border-b md:border-b-0 md:border-r border-${color}-100 flex justify-between md:justify-center items-center`}>
+        <div className="bg-card rounded-2xl shadow-sm border border-border flex flex-col md:flex-row items-center overflow-hidden">
+            <div className={`w-full md:w-32 p-4 font-bold border-b md:border-b-0 md:border-r flex justify-between md:justify-center items-center ${ACCENTS[color] || ACCENTS.blue}`}>
                 {label}
                 <Fingerprint className="w-4 h-4 md:hidden" />
             </div>
@@ -58,11 +67,12 @@ function HashRow({ label, value, color }) {
                 {value || <span className="text-muted-foreground italic">Waiting...</span>}
             </div>
             <button
-                onClick={() => navigator.clipboard.writeText(value)}
+                onClick={() => copy(value)}
                 disabled={!value}
-                className="w-full md:w-auto p-4 text-muted-foreground hover:text-muted-foreground hover:bg-secondary disabled:opacity-50 transition-colors"
+                aria-label={copied ? `${label} copied` : `Copy ${label} hash`}
+                className="w-full md:w-auto p-4 text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50 transition-colors"
             >
-                <Copy className="w-5 h-5 mx-auto" />
+                {copied ? <Check className="w-5 h-5 mx-auto text-green-600" /> : <Copy className="w-5 h-5 mx-auto" />}
             </button>
         </div>
     )

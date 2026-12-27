@@ -67,3 +67,8 @@ ts-debug.log*
 # Generated PWA assets
 public/sw.js
 public/workbox-*.js
+
+# SEO automation local outputs and private inputs
+scripts/seo/out/
+scripts/seo/proxies.txt
+scripts/seo/keywords.txt

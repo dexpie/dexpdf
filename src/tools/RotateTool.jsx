@@ -8,6 +8,9 @@ import FileDropZone from '../components/common/FileDropZone'
 import { motion, AnimatePresence } from 'framer-motion'
 import { RotateCw, RotateCcw, RefreshCw, FileText, CheckCircle, AlertTriangle, X, ArrowLeftRight, Layers, Grid, CheckSquare, Square } from 'lucide-react'
 import ResultPage from '../components/common/ResultPage'
+import { configurePdfWorker } from '../utils/pdfWorker'
+
+configurePdfWorker()
 
 /**
  * RotateTool - Rotate PDF pages with visual editor
@@ -71,7 +74,9 @@ export default function RotateTool() {
       }
       setPages(loadedPages)
       setSelectedCount(numPages)
-      setSuccessMsg(`Loaded ${numPages} pages`)
+      // NOTE: do not set successMsg here — the editor is gated on !successMsg
+      // and the success state requires a downloadUrl, so a load-time
+      // success message left the page blank after upload.
     } catch (err) {
       console.error(err)
       setErrorMsg('Failed to load PDF: ' + err.message)
@@ -457,7 +462,7 @@ export default function RotateTool() {
               >
                 {busy ? (
                   <>
-                    <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                    <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
                     Saving... {progress}%
                   </>
                 ) : (

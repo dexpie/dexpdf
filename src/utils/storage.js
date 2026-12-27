@@ -38,4 +38,6 @@ export function clearRecent() {
     }
 }
 
-export default { getRecent, pushRecent, clearRecent }
+const storage = { getRecent, pushRecent, clearRecent }
+
+export default storage

@@ -181,7 +181,7 @@ export default function ExtractImagesTool() {
           <button onClick={() => setBatchMode(true)} className={`rounded-xl px-4 py-2.5 text-sm font-black transition ${batchMode ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground'}`}>Batch PDFs</button>
         </div>
 
-        <div className="flex gap-3 rounded-2xl border border-blue-200 bg-primary/10 p-4 text-sm leading-6 text-blue-900 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-100">
+        <div className="flex gap-3 rounded-2xl border border-primary/30 bg-primary/10 p-4 text-sm leading-6 text-foreground dark:border-primary/20 dark:bg-primary/10 dark:text-foreground">
           <Images className="mt-0.5 h-5 w-5 shrink-0" />
           <p>This extracts image objects, not a screenshot of every page. For scanned or flattened pages, use <strong>PDF to JPG</strong> instead.</p>
         </div>
@@ -195,7 +195,7 @@ export default function ExtractImagesTool() {
             ) : (
               <div className="rounded-2xl border border-border bg-background p-5">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600"><FileImage className="h-6 w-6" /></div>
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><FileImage className="h-6 w-6" /></div>
                   <div className="min-w-0 flex-1"><p className="truncate font-black text-foreground">{file.name}</p><p className="text-xs text-muted-foreground">{(file.size / 1024 / 1024).toFixed(2)} MB</p></div>
                   <button onClick={() => chooseFile([])} disabled={busy} className="rounded-lg p-2 text-muted-foreground hover:bg-secondary hover:text-destructive"><X className="h-4 w-4" /></button>
                 </div>
@@ -207,8 +207,8 @@ export default function ExtractImagesTool() {
             {success && <div role="status" className="flex gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-5 w-5 shrink-0" />{success}</div>}
 
             {file && (
-              <button onClick={extract} disabled={busy} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 font-black text-white shadow-lg shadow-blue-500/20 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
-                {busy ? <RefreshCw className="h-5 w-5 animate-spin" /> : <Files className="h-5 w-5" />}
+              <button onClick={extract} disabled={busy} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 font-black text-primary-foreground shadow-lg shadow-primary/20 transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50">
+                {busy ? <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span> : <Files className="h-5 w-5" />}
                 {busy ? 'Inspecting PDF objects...' : 'Extract images to ZIP'}
               </button>
             )}

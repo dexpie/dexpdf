@@ -38,7 +38,7 @@ export default function DraggableElement({ element, isSelected, onSelect, onUpda
                     onSelect(element.id)
                 }}
             >
-                <div className={`relative ${isSelected ? 'ring-2 ring-blue-500 rounded border-blue-500' : 'hover:ring-1 hover:ring-blue-300 border-transparent'}`}>
+                <div className={`relative ${isSelected ? 'ring-2 ring-primary rounded border-primary' : 'hover:ring-1 hover:ring-primary/40 border-transparent'}`}>
 
                     {/* Delete handle (visible on select) */}
                     {isSelected && (

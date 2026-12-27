@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react'
+﻿import React, { useState, useMemo } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
 import { DollarSign, PieChart as PieIcon } from 'lucide-react'
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js'
@@ -10,30 +10,36 @@ export default function LoanCalculatorTool() {
     const [amount, setAmount] = useState(250000)
     const [rate, setRate] = useState(5.5)
     const [term, setTerm] = useState(30)
-    const [monthly, setMonthly] = useState(0)
-    const [totalPayment, setTotalPayment] = useState(0)
-    const [totalInterest, setTotalInterest] = useState(0)
 
-    useEffect(() => {
-        const principal = amount
-        const interest = rate / 100 / 12
-        const payments = term * 12
+    const safeAmount = Math.max(0, Number(amount) || 0)
+    const safeRate = Math.max(0, Number(rate) || 0)
+    const safeTerm = Math.max(0, Number(term) || 0)
 
-        const x = Math.pow(1 + interest, payments)
-        const monthlyPayment = (principal * x * interest) / (x - 1)
-
-        if (isFinite(monthlyPayment)) {
-            setMonthly(monthlyPayment)
-            setTotalPayment(monthlyPayment * payments)
-            setTotalInterest((monthlyPayment * payments) - principal)
+    const { monthly, totalPayment, totalInterest } = useMemo(() => {
+        const payments = Math.round(safeTerm * 12)
+        if (safeAmount <= 0 || payments <= 0) {
+            return { monthly: 0, totalPayment: 0, totalInterest: 0 }
         }
-    }, [amount, rate, term])
+        const monthlyRate = safeRate / 100 / 12
+        let monthlyPayment
+        if (monthlyRate === 0) {
+            monthlyPayment = safeAmount / payments
+        } else {
+            const x = Math.pow(1 + monthlyRate, payments)
+            monthlyPayment = (safeAmount * x * monthlyRate) / (x - 1)
+        }
+        if (!Number.isFinite(monthlyPayment)) {
+            return { monthly: 0, totalPayment: 0, totalInterest: 0 }
+        }
+        const total = monthlyPayment * payments
+        return { monthly: monthlyPayment, totalPayment: total, totalInterest: Math.max(0, total - safeAmount) }
+    }, [safeAmount, safeRate, safeTerm])
 
     const data = {
         labels: ['Principal', 'Interest'],
         datasets: [
             {
-                data: [amount, totalInterest],
+                data: [safeAmount, totalInterest],
                 backgroundColor: ['#3b82f6', '#ef4444'],
                 borderWidth: 1,
             },
@@ -45,9 +51,9 @@ export default function LoanCalculatorTool() {
             <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
 
                 <div className="bg-card p-6 rounded-3xl shadow-lg border border-border flex flex-col gap-6">
-                    <Input label="Loan Amount ($)" value={amount} onChange={setAmount} />
-                    <Input label="Interest Rate (%)" value={rate} onChange={setRate} step="0.1" />
-                    <Input label="Loan Term (Years)" value={term} onChange={setTerm} />
+                    <Input label="Loan Amount ($)" value={amount} onChange={setAmount} min="0" />
+                    <Input label="Interest Rate (%)" value={rate} onChange={setRate} step="0.1" min="0" />
+                    <Input label="Loan Term (Years)" value={term} onChange={setTerm} min="0" />
 
                     <div className="mt-8 p-6 bg-slate-900 rounded-2xl text-white">
                         <div className="text-muted-foreground text-sm font-bold uppercase mb-1">Monthly Payment</div>
@@ -64,7 +70,7 @@ export default function LoanCalculatorTool() {
                     <div className="mt-8 w-full space-y-2">
                         <div className="flex justify-between font-bold text-muted-foreground border-b border-border pb-2">
                             <span>Total Principal</span>
-                            <span>${amount.toLocaleString()}</span>
+                            <span>${safeAmount.toLocaleString()}</span>
                         </div>
                         <div className="flex justify-between font-bold text-red-500 border-b border-border pb-2">
                             <span>Total Interest</span>
@@ -82,13 +88,13 @@ export default function LoanCalculatorTool() {
     )
 }
 
-function Input({ label, value, onChange, step = 1 }) {
+function Input({ label, value, onChange, step = 1, min }) {
     return (
         <div className="space-y-1">
             <label className="text-xs font-bold text-muted-foreground uppercase">{label}</label>
             <input
-                type="number" value={value} onChange={e => onChange(Number(e.target.value))} step={step}
-                className="w-full p-4 bg-secondary rounded-xl font-bold border border-border outline-none focus:ring-2 ring-blue-500"
+                type="number" value={value} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} step={step} min={min}
+                className="w-full p-4 bg-secondary rounded-xl font-bold border border-border outline-none focus:ring-2 ring-primary"
             />
         </div>
     )

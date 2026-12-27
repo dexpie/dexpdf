@@ -98,13 +98,13 @@ export default function ComparePdfTool() {
                         <div className="flex items-center gap-2 bg-secondary p-1 rounded-xl">
                             <button
                                 onClick={() => setViewMode('overlay')}
-                                className={`px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all ${viewMode === 'overlay' ? 'bg-card shadow-sm text-blue-600' : 'text-muted-foreground hover:text-foreground'}`}
+                                className={`px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all ${viewMode === 'overlay' ? 'bg-card shadow-sm text-primary' : 'text-muted-foreground hover:text-foreground'}`}
                             >
                                 <Layers className="w-4 h-4" /> Overlay
                             </button>
                             <button
                                 onClick={() => setViewMode('side-by-side')}
-                                className={`px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all ${viewMode === 'side-by-side' ? 'bg-card shadow-sm text-blue-600' : 'text-muted-foreground hover:text-foreground'}`}
+                                className={`px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all ${viewMode === 'side-by-side' ? 'bg-card shadow-sm text-primary' : 'text-muted-foreground hover:text-foreground'}`}
                             >
                                 <Layout className="w-4 h-4" /> Side by Side
                             </button>
@@ -120,7 +120,7 @@ export default function ComparePdfTool() {
                                     step="0.1"
                                     value={opacity}
                                     onChange={e => setOpacity(parseFloat(e.target.value))}
-                                    className="w-32 accent-blue-600"
+                                    className="w-32 accent-primary"
                                 />
                                 <span className="text-xs w-8">{Math.round(opacity * 100)}%</span>
                             </div>
@@ -194,7 +194,7 @@ export default function ComparePdfTool() {
                                 </div>
                                 <div className="flex flex-col gap-2">
                                     <span className="text-center text-sm font-bold text-muted-foreground">Document B</span>
-                                    <div className="shadow-xl bg-card border-2 border-blue-500">
+                                    <div className="shadow-xl bg-card border-2 border-primary">
                                         <PdfPageCanvas file={fileB} pageIndex={pageIndex} scale={1.0} />
                                     </div>
                                 </div>

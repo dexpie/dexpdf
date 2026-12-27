@@ -20,11 +20,19 @@ export default function StatisticsTool() {
         const variance = nums.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / nums.length
         const stdDev = Math.sqrt(variance)
 
+        const frequencies = new Map()
+        nums.forEach(n => frequencies.set(n, (frequencies.get(n) || 0) + 1))
+        const maxFreq = Math.max(...frequencies.values())
+        const modes = maxFreq > 1
+            ? [...frequencies.entries()].filter(([, f]) => f === maxFreq).map(([n]) => n)
+            : []
+
         return {
             count: nums.length,
             sum,
             mean,
             median,
+            mode: modes.length ? modes.join(', ') : 'None',
             min: nums[0],
             max: nums[nums.length - 1],
             range: nums[nums.length - 1] - nums[0],
@@ -41,7 +49,7 @@ export default function StatisticsTool() {
                     <div className="bg-card p-6 rounded-3xl shadow-lg border border-border h-full flex flex-col">
                         <div className="flex justify-between items-center mb-4">
                             <label className="font-bold text-muted-foreground flex items-center gap-2">
-                                <Sigma className="w-5 h-5 text-blue-500" /> Data Set
+                                <Sigma className="w-5 h-5 text-primary" /> Data Set
                             </label>
                             <button onClick={() => setInput('')} className="text-muted-foreground hover:text-red-500">
                                 <X className="w-4 h-4" />
@@ -65,12 +73,16 @@ export default function StatisticsTool() {
                         <>
                             <StatCard label="Mean (Average)" value={stats.mean.toFixed(4)} color="blue" />
                             <StatCard label="Median" value={stats.median} color="purple" />
+                            <StatCard label="Mode" value={stats.mode} color="pink" />
                             <div className="grid grid-cols-2 gap-4">
                                 <StatCard label="Min" value={stats.min} color="slate" />
                                 <StatCard label="Max" value={stats.max} color="slate" />
                             </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <StatCard label="Range" value={stats.range} color="orange" />
+                                <StatCard label="Sum" value={stats.sum} color="green" />
+                            </div>
                             <StatCard label="Standard Deviation" value={stats.stdDev.toFixed(4)} color="orange" />
-                            <StatCard label="Sum" value={stats.sum} color="green" />
                         </>
                     ) : (
                         <div className="h-full flex flex-col items-center justify-center text-muted-foreground p-8 border-2 border-dashed border-border rounded-3xl">
@@ -85,11 +97,20 @@ export default function StatisticsTool() {
     )
 }
 
+const ACCENTS = {
+    blue: 'border-l-blue-500',
+    purple: 'border-l-purple-500',
+    pink: 'border-l-pink-500',
+    slate: 'border-l-slate-400',
+    orange: 'border-l-orange-500',
+    green: 'border-l-green-500',
+}
+
 function StatCard({ label, value, color }) {
     return (
-        <div className={`bg-card p-6 rounded-2xl shadow-sm border border-border flex justify-between items-center border-l-4 border-${color}-500`}>
+        <div className={`bg-card p-6 rounded-2xl shadow-sm border border-border flex justify-between items-center border-l-4 ${ACCENTS[color] || ACCENTS.blue}`}>
             <span className="font-bold text-muted-foreground">{label}</span>
-            <span className="font-mono font-black text-2xl text-foreground">{value}</span>
+            <span className="font-mono font-black text-2xl text-foreground break-all text-right">{value}</span>
         </div>
     )
 }

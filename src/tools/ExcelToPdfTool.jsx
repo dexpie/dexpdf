@@ -72,11 +72,16 @@ export default function ExcelToPdfTool() {
         try {
             const data = await readXlsxFile(file)
 
-            // Render Full HTML Table off-screen
+            // Render Full HTML Table off-screen. Width grows with the column
+            // count so wide sheets are not squeezed into unreadable columns.
+            const colCount = data.reduce((max, row) => Math.max(max, row.length), 0)
             wrapper = document.createElement('div')
             wrapper.style.padding = '20px'
-            wrapper.style.width = '1000px' // Fixed width for consistent PDF scale
+            wrapper.style.width = `${Math.max(1000, colCount * 150)}px`
             wrapper.style.background = 'white'
+            wrapper.style.position = 'absolute'
+            wrapper.style.left = '-9999px'
+            wrapper.style.top = '0'
 
             const table = document.createElement('table')
             table.style.width = '100%'
@@ -94,13 +99,19 @@ export default function ExcelToPdfTool() {
                     if (rI === 0) td.style.background = '#f1f5f9'
                     if (typeof cell === 'number') {
                         td.style.textAlign = 'right'
-                        td.innerText = cell.toLocaleString('en-US', { maximumFractionDigits: 2 })
+                        // Preserve the cell's actual precision (the previous
+                        // 2-decimal formatting silently rounded values).
+                        td.innerText = Number.isInteger(cell)
+                            ? cell.toLocaleString('en-US')
+                            : String(cell)
                     } else if (cell instanceof Date) {
                         td.style.textAlign = 'right'
-                        const y = cell.getFullYear()
-                        const m = String(cell.getMonth() + 1).padStart(2, '0')
-                        const d = String(cell.getDate()).padStart(2, '0')
-                        td.innerText = `${y}-${m}-${d}`
+                        const pad = (n) => String(n).padStart(2, '0')
+                        const datePart = `${cell.getFullYear()}-${pad(cell.getMonth() + 1)}-${pad(cell.getDate())}`
+                        const hasTime = cell.getHours() || cell.getMinutes() || cell.getSeconds()
+                        td.innerText = hasTime
+                            ? `${datePart} ${pad(cell.getHours())}:${pad(cell.getMinutes())}:${pad(cell.getSeconds())}`
+                            : datePart
                     } else {
                         td.innerText = cell !== null && cell !== undefined ? String(cell) : ''
                     }

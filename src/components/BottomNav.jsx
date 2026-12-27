@@ -1,25 +1,11 @@
 'use client'
-import React, { useState, useEffect } from 'react'
-import { Home, FileClock, Search, Globe, Download } from 'lucide-react'
+import React from 'react'
+import { Home, FileClock, Search } from 'lucide-react'
 import { useRouter, usePathname } from 'next/navigation'
-import { useTranslation } from 'react-i18next'
-import { usePWA } from '@/hooks/usePWA'
 
 export default function BottomNav() {
     const router = useRouter()
     const pathname = usePathname()
-    const { i18n } = useTranslation()
-    const { isInstallable, promptInstall } = usePWA()
-
-    const [isMobile, setIsMobile] = useState(false)
-    useEffect(() => {
-        const checkMobile = () => setIsMobile(window.innerWidth < 768)
-        checkMobile()
-        window.addEventListener('resize', checkMobile)
-        return () => window.removeEventListener('resize', checkMobile)
-    }, [])
-
-    if (!isMobile) return null
 
     const navItems = [
         { id: 'home', icon: Home, label: 'Home', href: '/' },
@@ -38,23 +24,25 @@ export default function BottomNav() {
             <div className="h-20 md:hidden" />
 
             {/* Bottom Bar */}
-            <div className="fixed bottom-0 left-0 w-full bg-card border-t border-border z-50 md:hidden pb-safe">
-                <div className="flex justify-around items-center p-2">
+            <nav aria-label="Primary" className="fixed bottom-0 left-0 z-50 w-full border-t border-border bg-card pb-safe md:hidden">
+                <div className="flex items-center justify-around p-2">
                     {navItems.map((item) => {
                         const isActive = pathname === item.href
                         return (
                             <button
                                 key={item.id}
+                                type="button"
+                                aria-current={isActive ? 'page' : undefined}
                                 onClick={item.action ? item.action : () => router.push(item.href || '/')}
-                                className={`flex flex-col items-center justify-center p-2 rounded-xl transition-colors ${isActive ? 'text-red-600 bg-red-50' : 'text-muted-foreground hover:text-foreground'}`}
+                                className={`flex min-h-11 min-w-16 flex-col items-center justify-center rounded-xl px-3 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isActive ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:text-foreground'}`}
                             >
-                                <item.icon className="w-5 h-5 mb-0.5" />
+                                <item.icon className="mb-0.5 h-5 w-5" />
                                 <span className="text-[10px] font-bold">{item.label}</span>
                             </button>
                         )
                     })}
                 </div>
-            </div>
+            </nav>
         </>
     )
 }

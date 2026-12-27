@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Upload, FileText, Image, FileSpreadsheet, File } from 'lucide-react'
+import { Upload, FileText, Image, FileSpreadsheet, File, CheckCircle2 } from 'lucide-react'
+import { takeStagedFiles, STAGED_FILES_EVENT } from '../../utils/stagedFiles'
 
 /**
  * Get appropriate icon based on file type accept attribute
@@ -74,6 +75,8 @@ export default function FileDropZone({
   const { t } = useTranslation()
   const [isDragOver, setIsDragOver] = useState(false)
   const [validationError, setValidationError] = useState('')
+  const [stagedNotice, setStagedNotice] = useState('')
+  const dragCounterRef = useRef(0)
   const inputRef = useRef(null)
 
   const FileIcon = getFileIcon(accept)
@@ -122,21 +125,50 @@ export default function FileDropZone({
     return multiple ? validFiles : [validFiles[0]]
   }
 
+  // Pick up files dropped anywhere on the site (GlobalDropZone handoff):
+  // on mount after navigation, or live when the route did not change.
+  useEffect(() => {
+    const consumeStaged = () => {
+      if (disabled) return
+      const staged = takeStagedFiles()
+      if (!staged || staged.length === 0) return
+      const validFiles = validateFiles(staged)
+      if (validFiles) {
+        notifyFiles(validFiles)
+        setStagedNotice(`Added ${validFiles.length} file${validFiles.length === 1 ? '' : 's'} from your drop.`)
+      }
+    }
+    consumeStaged()
+    window.addEventListener(STAGED_FILES_EVENT, consumeStaged)
+    return () => window.removeEventListener(STAGED_FILES_EVENT, consumeStaged)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const handleDragOver = (e) => {
     e.preventDefault()
     e.stopPropagation()
     if (!disabled) setIsDragOver(true)
   }
 
+  const handleDragEnter = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (disabled) return
+    dragCounterRef.current += 1
+    setIsDragOver(true)
+  }
+
   const handleDragLeave = (e) => {
     e.preventDefault()
     e.stopPropagation()
-    setIsDragOver(false)
+    dragCounterRef.current = Math.max(0, dragCounterRef.current - 1)
+    if (dragCounterRef.current === 0) setIsDragOver(false)
   }
 
   const handleDrop = (e) => {
     e.preventDefault()
     e.stopPropagation()
+    dragCounterRef.current = 0
     setIsDragOver(false)
 
     if (disabled) return
@@ -175,11 +207,13 @@ export default function FileDropZone({
             handleClick()
           }
         }}
+        onDragEnter={handleDragEnter}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={`
           relative cursor-pointer
+          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background
           rounded-xl p-8
           transition-all duration-200
           flex flex-col items-center justify-center
@@ -231,12 +265,18 @@ export default function FileDropZone({
         </div>
       </div>
 
+      {stagedNotice && !validationError && (
+        <p role="status" className="mt-2 flex items-center justify-center gap-1.5 text-xs font-bold text-green-700 dark:text-green-400 text-center">
+          <CheckCircle2 className="w-3.5 h-3.5" /> {stagedNotice}
+        </p>
+      )}
+
       {hint && !validationError && (
         <p className="text-xs text-muted-foreground mt-2 text-center">{hint}</p>
       )}
 
       {validationError && (
-        <p className="text-xs text-destructive mt-2 text-center bg-destructive/10 p-2 rounded-lg">
+        <p role="alert" className="text-xs text-destructive mt-2 text-center bg-destructive/10 p-2 rounded-lg">
           {validationError}
         </p>
       )}

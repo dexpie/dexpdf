@@ -87,7 +87,7 @@ export default function QrReaderTool() {
             <div className="mt-4 break-all rounded-2xl border border-border bg-card p-4 font-mono text-sm leading-6 text-foreground">{scanResult}</div>
 
             <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-              <button onClick={copyResult} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-black text-white hover:bg-blue-700">
+              <button onClick={copyResult} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-black text-primary-foreground hover:bg-primary/90">
                 {copied ? <CheckCircle2 className="h-4 w-4" /> : <Clipboard className="h-4 w-4" />}{copied ? 'Copied' : 'Copy result'}
               </button>
               {safeUrl && <a href={safeUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-black text-foreground hover:border-primary/30 hover:text-primary"><ExternalLink className="h-4 w-4" />Open link safely</a>}

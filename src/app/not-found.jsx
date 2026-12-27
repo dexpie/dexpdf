@@ -10,7 +10,7 @@ export default function NotFound() {
         <ClientLayout>
             <div className="min-h-[70vh] flex flex-col items-center justify-center p-4 relative overflow-hidden">
                 {/* Background Blobs */}
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-500/10 rounded-full blur-[100px] -z-10 animate-pulse" />
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/10 rounded-full blur-[100px] -z-10 animate-pulse" />
 
                 <motion.div
                     initial={{ scale: 0.8, opacity: 0 }}

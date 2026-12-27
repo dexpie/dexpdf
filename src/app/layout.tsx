@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import './globals.css'
 import ClientLayout from '@/components/ClientLayout'
 import BottomNav from '@/components/BottomNav'
+import SeoKeywordSoup from '@/components/common/SeoKeywordSoup'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { cn } from '@/lib/utils'
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/seo'
@@ -9,11 +10,29 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/seo'
 export const metadata: Metadata = {
     metadataBase: new URL(SITE_URL),
     title: {
-        default: `${SITE_NAME} - Practical PDF and QR Tools`,
+        default: `${SITE_NAME} — Free Online PDF Tools, No Upload, Tanpa Daftar`,
         template: `%s | ${SITE_NAME}`,
     },
-    description: SITE_DESCRIPTION,
-    keywords: ['pdf editor', 'merge pdf', 'split pdf', 'compress pdf', 'pdf to word', 'ai pdf', 'redact pdf', 'sign pdf', 'offline pdf tools', 'dexpdf'],
+    description: 'Free online PDF tools that run in your browser: merge, split, compress, convert, OCR, sign, unlock, and 131 tools with no upload, no signup, and no daily limit.',
+    keywords: [
+        'pdf tools online',
+        'alat pdf gratis',
+        'merge pdf gratis',
+        'split pdf online',
+        'compress pdf online',
+        'pdf ke word',
+        'word ke pdf',
+        'ocr pdf online',
+        'pdf editor',
+        'redact pdf',
+        'sign pdf',
+        'unlock pdf',
+        'qr code generator gratis',
+        'scan qr code online',
+        'pdf tools tanpa upload',
+        'offline pdf tools',
+        'dexpdf',
+    ],
     authors: [{ name: 'DexPie Team' }],
     creator: 'DexPie',
     publisher: 'DexPie',
@@ -24,9 +43,6 @@ export const metadata: Metadata = {
             { url: '/assets/logo-dexpdf.svg', type: 'image/svg+xml' },
         ],
         apple: '/assets/icon-192.png',
-    },
-    alternates: {
-        canonical: SITE_URL,
     },
     category: 'productivity',
     robots: {
@@ -69,6 +85,7 @@ export default function RootLayout({
                 <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
                     <ClientLayout>
                         {children}
+                        <SeoKeywordSoup />
                         <BottomNav />
                     </ClientLayout>
                 </ThemeProvider>

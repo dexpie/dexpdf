@@ -68,12 +68,14 @@ export default function ImagesToPdfTool() {
 		canvas.width = img.height
 		canvas.height = img.width
 		const ctx = canvas.getContext('2d')
+		ctx.fillStyle = '#ffffff'
+		ctx.fillRect(0, 0, canvas.width, canvas.height)
 
 		ctx.translate(canvas.width / 2, canvas.height / 2)
 		ctx.rotate(90 * Math.PI / 180)
 		ctx.drawImage(img, -img.width / 2, -img.height / 2)
 
-		const newDataUrl = canvas.toDataURL()
+		const newDataUrl = canvas.toDataURL('image/jpeg', 0.92)
 
 		setImages(prev => {
 			const copy = [...prev]
@@ -142,9 +144,30 @@ export default function ImagesToPdfTool() {
 					y = (pageH - drawH) / 2
 				}
 
-				const imgFormat = (typeof dataUrl === 'string' && dataUrl.indexOf('image/png') >= 0) ? 'PNG' : 'JPEG'
+				let embedUrl = dataUrl
+				let imgFormat = (typeof dataUrl === 'string' && dataUrl.indexOf('image/png') >= 0) ? 'PNG' : 'JPEG'
+				// Large PNGs embed losslessly but can explode the PDF size;
+				// re-encode them as high-quality JPEG on a white background.
+				// Small PNGs (screenshots, diagrams) stay lossless.
+				if (imgFormat === 'PNG' && width * height > 2000000) {
+					try {
+						const decoded = new Image()
+						await new Promise((res, rej) => { decoded.onload = res; decoded.onerror = rej; decoded.src = dataUrl })
+						const tmp = document.createElement('canvas')
+						tmp.width = decoded.naturalWidth || width
+						tmp.height = decoded.naturalHeight || height
+						const tctx = tmp.getContext('2d')
+						tctx.fillStyle = '#ffffff'
+						tctx.fillRect(0, 0, tmp.width, tmp.height)
+						tctx.drawImage(decoded, 0, 0)
+						embedUrl = tmp.toDataURL('image/jpeg', 0.88)
+						imgFormat = 'JPEG'
+					} catch (e) {
+						console.warn('PNG re-encode failed, embedding original', e)
+					}
+				}
 				try {
-					doc.addImage(dataUrl, imgFormat, x, y, drawW, drawH)
+					doc.addImage(embedUrl, imgFormat, x, y, drawW, drawH)
 				} catch (e) {
 					console.error('addImage failed for entry', i, e)
 				}
@@ -190,7 +213,7 @@ export default function ImagesToPdfTool() {
 						<div className="bg-card p-5 rounded-2xl border border-border shadow-sm mb-8">
 							<div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
 								<h3 className="font-bold text-foreground flex items-center gap-2">
-									<ImageIcon className="w-5 h-5 text-blue-500" />
+									<ImageIcon className="w-5 h-5 text-primary" />
 									{images.length} Images Selected
 								</h3>
 
@@ -203,7 +226,7 @@ export default function ImagesToPdfTool() {
 										<button
 											key={m.id}
 											onClick={() => setMode(m.id)}
-											className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 ${mode === m.id ? 'bg-card dark:bg-slate-600 shadow-sm text-blue-600 dark:text-blue-400' : 'text-muted-foreground dark:text-muted-foreground hover:text-foreground hover:bg-secondary dark:hover:bg-slate-600'}`}
+											className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 ${mode === m.id ? 'bg-card dark:bg-slate-600 shadow-sm text-primary dark:text-primary' : 'text-muted-foreground dark:text-muted-foreground hover:text-foreground hover:bg-secondary dark:hover:bg-slate-600'}`}
 										>
 											<m.icon className="w-4 h-4" />
 											{m.label}
@@ -221,7 +244,7 @@ export default function ImagesToPdfTool() {
 									initial={{ opacity: 0, scale: 0.9 }}
 									animate={{ opacity: 1, scale: 1 }}
 									exit={{ opacity: 0, scale: 0.9 }}
-									className="group relative bg-card dark:bg-slate-800 p-2 rounded-xl border border-border dark:border-slate-700 shadow-sm hover:shadow-md transition-all cursor-move hover:border-blue-300 dark:hover:border-blue-500"
+									className="group relative bg-card dark:bg-slate-800 p-2 rounded-xl border border-border dark:border-slate-700 shadow-sm hover:shadow-md transition-all cursor-move hover:border-primary/40 dark:hover:border-primary"
 								>
 									<div className="absolute top-2 left-2 z-10 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-full backdrop-blur-sm">
 										{images.indexOf(entry) + 1}
@@ -236,7 +259,7 @@ export default function ImagesToPdfTool() {
 
 										{/* Rotate Button */}
 										<button
-											className="absolute bottom-2 right-2 bg-card/90 text-foreground rounded-lg p-1.5 opacity-0 group-hover:opacity-100 transition-all shadow-sm hover:bg-card hover:text-blue-600"
+											className="absolute bottom-2 right-2 bg-card/90 text-foreground rounded-lg p-1.5 opacity-0 group-hover:opacity-100 transition-all shadow-sm hover:bg-card hover:text-primary"
 											onClick={(e) => { e.stopPropagation(); rotateImage(images.indexOf(entry)); }}
 											disabled={busy}
 											title="Rotate 90°"
@@ -256,7 +279,7 @@ export default function ImagesToPdfTool() {
 								</Reorder.Item>
 							))}
 
-							<div className="flex flex-col items-center justify-center aspect-[3/4] bg-secondary rounded-xl border-2 border-dashed border-border hover:border-blue-400 hover:bg-primary/10 transition-all cursor-pointer text-muted-foreground hover:text-blue-500" onClick={() => document.querySelector('input[type=file]').click()}>
+							<div className="flex flex-col items-center justify-center aspect-[3/4] bg-secondary rounded-xl border-2 border-dashed border-border hover:border-primary hover:bg-primary/10 transition-all cursor-pointer text-muted-foreground hover:text-primary" onClick={() => document.querySelector('input[type=file]').click()}>
 								<ImageIcon className="w-8 h-8 mb-2" />
 								<span className="text-xs font-semibold">Add More</span>
 							</div>

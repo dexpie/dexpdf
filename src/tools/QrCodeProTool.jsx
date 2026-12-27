@@ -28,6 +28,7 @@ export default function QrCodeProTool() {
     const [value, setValue] = useState('')
     const [history, setHistory] = useState([])
     const [showHistory, setShowHistory] = useState(false)
+    const [qrError, setQrError] = useState('')
 
     // WiFi
     const [wifiSSID, setWifiSSID] = useState('')
@@ -95,11 +96,19 @@ export default function QrCodeProTool() {
                     ref.current.innerHTML = '';
                     qrCode.current.append(ref.current);
                 }
-            }).catch(err => console.error("Failed to load qr-code-styling", err));
+            }).catch(err => {
+                console.error("Failed to load qr-code-styling", err)
+                setQrError('The QR engine failed to load. Check your connection and refresh the page.')
+            });
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- init once on mount; style changes flow through the update effect below
     }, [])
 
     // Generate Content String
+    const escapeWifiField = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/:/g, '\\:')
+    const cleanVCardField = (s) => String(s || '').replace(/[\r\n]+/g, ' ').replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;')
+    const waDigits = waPhone.replace(/\D/g, '')
+
     const getQRContent = () => {
         switch (inputType) {
             case 'url':
@@ -108,20 +117,28 @@ export default function QrCodeProTool() {
             case 'phone':
                 return inputType === 'email' ? `mailto:${value}` : inputType === 'phone' ? `tel:${value}` : value
             case 'wifi':
-                return `WIFI:T:${wifiEncryption};S:${wifiSSID};P:${wifiPassword};;`
+                return `WIFI:T:${wifiEncryption};S:${escapeWifiField(wifiSSID)};P:${escapeWifiField(wifiPassword)};;`
             case 'whatsapp':
-                return `https://wa.me/${waPhone}?text=${encodeURIComponent(waMessage)}`
+                return `https://wa.me/${waDigits}${waMessage ? `?text=${encodeURIComponent(waMessage)}` : ''}`
             case 'crypto':
                 return `${cryptoType}:${cryptoAddr}`
             case 'vcard':
-                return `BEGIN:VCARD\nVERSION:3.0\nN:${vcardName}\nFN:${vcardName}\nTEL:${vcardPhone}\nEMAIL:${vcardEmail}\nORG:${vcardOrg}\nEND:VCARD`
+                return `BEGIN:VCARD\nVERSION:3.0\nN:${cleanVCardField(vcardName)}\nFN:${cleanVCardField(vcardName)}\nTEL:${cleanVCardField(vcardPhone)}\nEMAIL:${cleanVCardField(vcardEmail)}\nORG:${cleanVCardField(vcardOrg)}\nEND:VCARD`
             default:
                 return value
         }
     }
 
     const qrContent = getQRContent()
-    const hasContent = qrContent && qrContent !== 'WIFI:T:WPA;S:;P:;;' && qrContent !== 'BEGIN:VCARD\nVERSION:3.0\nN:\nFN:\nTEL:\nEMAIL:\nORG:\nEND:VCARD'
+    const hasContent = (() => {
+        switch (inputType) {
+            case 'wifi': return wifiSSID.trim().length > 0
+            case 'whatsapp': return waDigits.length >= 6
+            case 'crypto': return cryptoAddr.trim().length > 0
+            case 'vcard': return [vcardName, vcardPhone, vcardEmail, vcardOrg].some(f => f.trim().length > 0)
+            default: return value.trim().length > 0
+        }
+    })()
 
     // Update QR Code
     useEffect(() => {
@@ -158,16 +175,42 @@ export default function QrCodeProTool() {
         }
     }
 
+    const snapshotSettings = () => ({
+        inputType, value,
+        wifiSSID, wifiPassword, wifiEncryption,
+        waPhone, waMessage,
+        cryptoType, cryptoAddr,
+        vcardName, vcardPhone, vcardEmail, vcardOrg,
+        size, fgColor, bgColor, gradientType, gradientColor2,
+        dotOptions, cornerSquareOptions, cornerDotOptions,
+        logo, logoSize, logoMargin,
+    })
+
+    const restoreSettings = (s) => {
+        if (!s) return
+        setInputType(s.inputType)
+        setValue(s.value)
+        setWifiSSID(s.wifiSSID); setWifiPassword(s.wifiPassword); setWifiEncryption(s.wifiEncryption)
+        setWaPhone(s.waPhone); setWaMessage(s.waMessage)
+        setCryptoType(s.cryptoType); setCryptoAddr(s.cryptoAddr)
+        setVcardName(s.vcardName); setVcardPhone(s.vcardPhone); setVcardEmail(s.vcardEmail); setVcardOrg(s.vcardOrg)
+        setSize(s.size); setFgColor(s.fgColor); setBgColor(s.bgColor)
+        setGradientType(s.gradientType); setGradientColor2(s.gradientColor2)
+        setDotOptions(s.dotOptions); setCornerSquareOptions(s.cornerSquareOptions); setCornerDotOptions(s.cornerDotOptions)
+        setLogo(s.logo); setLogoSize(s.logoSize); setLogoMargin(s.logoMargin)
+    }
+
     const download = (ext) => {
         if (!qrCode.current) return
         qrCode.current.download({ name: `qrcode-${Date.now()}`, extension: ext })
 
-        // Add to history
+        // Add to history (full snapshot so it can be restored later)
         const entry = {
             id: Date.now(),
             type: inputType,
-            value: qrContent.substring(0, 30),
-            preview: ref.current?.querySelector('canvas')?.toDataURL()
+            value: qrContent.substring(0, 42),
+            preview: ref.current?.querySelector('canvas')?.toDataURL(),
+            settings: snapshotSettings(),
         }
         setHistory(prev => [entry, ...prev.slice(0, 9)])
     }
@@ -189,7 +232,7 @@ export default function QrCodeProTool() {
                                         key={type.id}
                                         onClick={() => { setInputType(type.id); setValue('') }}
                                         className={`flex flex-col items-center gap-1.5 p-3 rounded-xl transition-all ${inputType === type.id
-                                            ? 'bg-blue-600 text-white shadow-md scale-105 ring-2 ring-offset-2 ring-blue-600 dark:ring-blue-500 dark:ring-offset-slate-800'
+                                            ? 'bg-primary text-primary-foreground shadow-md scale-105 ring-2 ring-offset-2 ring-primary dark:ring-primary dark:ring-offset-slate-800'
                                             : 'bg-secondary dark:bg-slate-700/50 text-muted-foreground dark:text-muted-foreground hover:bg-secondary dark:hover:bg-slate-700'
                                             }`}
                                     >
@@ -211,16 +254,16 @@ export default function QrCodeProTool() {
                                     value={value}
                                     onChange={e => setValue(e.target.value)}
                                     placeholder={INPUT_TYPES.find(t => t.id === inputType)?.placeholder}
-                                    className="w-full p-4 bg-secondary dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl text-lg !text-black dark:!text-white placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-blue-500 transition-all font-medium"
+                                    className="w-full p-4 bg-secondary dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl text-lg !text-black dark:!text-white placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-primary transition-all font-medium"
                                 />
                             )}
 
                             {/* WiFi */}
                             {inputType === 'wifi' && (
                                 <div className="space-y-3">
-                                    <input value={wifiSSID} onChange={e => setWifiSSID(e.target.value)} placeholder="SSID (Network Name)" className="w-full p-4 bg-secondary dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl !text-black dark:!text-white placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-blue-500" />
-                                    <input type="password" value={wifiPassword} onChange={e => setWifiPassword(e.target.value)} placeholder="Password" className="w-full p-4 bg-secondary dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl !text-black dark:!text-white placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-blue-500" />
-                                    <select value={wifiEncryption} onChange={e => setWifiEncryption(e.target.value)} className="w-full p-4 bg-secondary dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl !text-black dark:!text-white focus:outline-none focus:ring-2 ring-blue-500">
+                                    <input value={wifiSSID} onChange={e => setWifiSSID(e.target.value)} placeholder="SSID (Network Name)" className="w-full p-4 bg-secondary dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl !text-black dark:!text-white placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-primary" />
+                                    <input type="password" value={wifiPassword} onChange={e => setWifiPassword(e.target.value)} placeholder="Password" className="w-full p-4 bg-secondary dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl !text-black dark:!text-white placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-primary" />
+                                    <select value={wifiEncryption} onChange={e => setWifiEncryption(e.target.value)} className="w-full p-4 bg-secondary dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl !text-black dark:!text-white focus:outline-none focus:ring-2 ring-primary">
                                         <option value="WPA">WPA/WPA2</option>
                                         <option value="WEP">WEP</option>
                                         <option value="nopass">No Password</option>
@@ -231,30 +274,30 @@ export default function QrCodeProTool() {
                             {/* WhatsApp */}
                             {inputType === 'whatsapp' && (
                                 <div className="space-y-3">
-                                    <input value={waPhone} onChange={e => setWaPhone(e.target.value)} placeholder="WhatsApp Number (e.g. 628123...)" className="w-full p-4 bg-secondary dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl !text-black dark:!text-white placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-blue-500" />
-                                    <textarea value={waMessage} onChange={e => setWaMessage(e.target.value)} placeholder="Pre-filled Message" className="w-full p-4 bg-secondary dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl !text-black dark:!text-white placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-blue-500 h-24 resize-none" />
+                                    <input value={waPhone} onChange={e => setWaPhone(e.target.value)} placeholder="WhatsApp Number (e.g. 628123...)" className="w-full p-4 bg-secondary dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl !text-black dark:!text-white placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-primary" />
+                                    <textarea value={waMessage} onChange={e => setWaMessage(e.target.value)} placeholder="Pre-filled Message" className="w-full p-4 bg-secondary dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl !text-black dark:!text-white placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-primary h-24 resize-none" />
                                 </div>
                             )}
 
                             {/* Crypto */}
                             {inputType === 'crypto' && (
                                 <div className="space-y-3">
-                                    <select value={cryptoType} onChange={e => setCryptoType(e.target.value)} className="w-full p-4 bg-secondary dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl !text-black dark:!text-white focus:outline-none focus:ring-2 ring-blue-500">
+                                    <select value={cryptoType} onChange={e => setCryptoType(e.target.value)} className="w-full p-4 bg-secondary dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl !text-black dark:!text-white focus:outline-none focus:ring-2 ring-primary">
                                         <option value="bitcoin">Bitcoin (BTC)</option>
                                         <option value="ethereum">Ethereum (ETH)</option>
                                         <option value="solana">Solana (SOL)</option>
                                     </select>
-                                    <input value={cryptoAddr} onChange={e => setCryptoAddr(e.target.value)} placeholder="Wallet Address" className="w-full p-4 bg-secondary dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl !text-black dark:!text-white placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-blue-500 font-mono text-sm" />
+                                    <input value={cryptoAddr} onChange={e => setCryptoAddr(e.target.value)} placeholder="Wallet Address" className="w-full p-4 bg-secondary dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl !text-black dark:!text-white placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-primary font-mono text-sm" />
                                 </div>
                             )}
 
                             {/* vCard */}
                             {inputType === 'vcard' && (
                                 <div className="grid grid-cols-2 gap-3">
-                                    <input value={vcardName} onChange={e => setVcardName(e.target.value)} placeholder="Full Name" className="col-span-2 w-full p-4 bg-secondary border border-border rounded-xl !text-black placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-blue-500" />
-                                    <input value={vcardPhone} onChange={e => setVcardPhone(e.target.value)} placeholder="Phone" className="w-full p-4 bg-secondary border border-border rounded-xl !text-black placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-blue-500" />
-                                    <input value={vcardEmail} onChange={e => setVcardEmail(e.target.value)} placeholder="Email" className="w-full p-4 bg-secondary border border-border rounded-xl !text-black placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-blue-500" />
-                                    <input value={vcardOrg} onChange={e => setVcardOrg(e.target.value)} placeholder="Organization" className="col-span-2 w-full p-4 bg-secondary border border-border rounded-xl !text-black placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-blue-500" />
+                                    <input value={vcardName} onChange={e => setVcardName(e.target.value)} placeholder="Full Name" className="col-span-2 w-full p-4 bg-secondary border border-border rounded-xl !text-black dark:!text-white placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-primary" />
+                                    <input value={vcardPhone} onChange={e => setVcardPhone(e.target.value)} placeholder="Phone" className="w-full p-4 bg-secondary border border-border rounded-xl !text-black dark:!text-white placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-primary" />
+                                    <input value={vcardEmail} onChange={e => setVcardEmail(e.target.value)} placeholder="Email" className="w-full p-4 bg-secondary border border-border rounded-xl !text-black dark:!text-white placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-primary" />
+                                    <input value={vcardOrg} onChange={e => setVcardOrg(e.target.value)} placeholder="Organization" className="col-span-2 w-full p-4 bg-secondary border border-border rounded-xl !text-black dark:!text-white placeholder:!text-muted-foreground focus:outline-none focus:ring-2 ring-primary" />
                                 </div>
                             )}
                         </div>
@@ -275,7 +318,7 @@ export default function QrCodeProTool() {
                                             <select
                                                 value={gradientType}
                                                 onChange={e => setGradientType(e.target.value)}
-                                                className="text-xs bg-transparent font-bold !text-blue-600 outline-none cursor-pointer"
+                                                className="text-xs bg-transparent font-bold !text-primary outline-none cursor-pointer"
                                             >
                                                 <option value="none">Solid</option>
                                                 <option value="linear">Linear Gradient</option>
@@ -308,6 +351,23 @@ export default function QrCodeProTool() {
                                 </div>
                             </div>
 
+                            {/* Export size */}
+                            <div className="mb-8 flex items-center gap-3">
+                                <label className="text-xs font-bold text-muted-foreground uppercase" htmlFor="qr-size">Export Size</label>
+                                <select
+                                    id="qr-size"
+                                    value={size}
+                                    onChange={e => setSize(Number(e.target.value))}
+                                    className="p-2 bg-secondary dark:bg-slate-900 border border-border rounded-xl font-bold text-sm !text-black dark:!text-white"
+                                >
+                                    <option value="256">256 px</option>
+                                    <option value="300">300 px</option>
+                                    <option value="512">512 px</option>
+                                    <option value="1024">1024 px</option>
+                                </select>
+                                <span className="text-xs font-bold text-muted-foreground">Bigger is better for print.</span>
+                            </div>
+
                             {/* Dot Styles */}
                             <div className="mb-8">
                                 <label className="text-xs font-bold text-muted-foreground dark:text-muted-foreground mb-3 block uppercase">Pattern Style</label>
@@ -316,7 +376,7 @@ export default function QrCodeProTool() {
                                         <button
                                             key={type}
                                             onClick={() => setDotOptions(prev => ({ ...prev, type }))}
-                                            className={`p-2 rounded-lg text-xs font-semibold capitalize border transition-all ${dotOptions.type === type ? 'bg-primary/10 border-blue-500 text-blue-600' : 'bg-card dark:bg-slate-900 border-border dark:border-slate-700 text-muted-foreground dark:text-muted-foreground hover:bg-secondary dark:hover:bg-slate-800'}`}
+                                            className={`p-2 rounded-lg text-xs font-semibold capitalize border transition-all ${dotOptions.type === type ? 'bg-primary/10 border-primary text-primary' : 'bg-card dark:bg-slate-900 border-border dark:border-slate-700 text-muted-foreground dark:text-muted-foreground hover:bg-secondary dark:hover:bg-slate-800'}`}
                                         >
                                             {type.replace('-', ' ')}
                                         </button>
@@ -333,7 +393,7 @@ export default function QrCodeProTool() {
                                             <button
                                                 key={type}
                                                 onClick={() => setCornerSquareOptions(prev => ({ ...prev, type }))}
-                                                className={`flex-1 p-2 rounded-lg text-xs font-semibold capitalize border transition-all ${cornerSquareOptions.type === type ? 'bg-primary/10 border-blue-500 text-blue-600' : 'bg-card dark:bg-slate-900 border-border dark:border-slate-700 text-muted-foreground dark:text-muted-foreground hover:bg-secondary dark:hover:bg-slate-800'}`}
+                                                className={`flex-1 p-2 rounded-lg text-xs font-semibold capitalize border transition-all ${cornerSquareOptions.type === type ? 'bg-primary/10 border-primary text-primary' : 'bg-card dark:bg-slate-900 border-border dark:border-slate-700 text-muted-foreground dark:text-muted-foreground hover:bg-secondary dark:hover:bg-slate-800'}`}
                                             >
                                                 {type.replace('-', ' ')}
                                             </button>
@@ -347,7 +407,7 @@ export default function QrCodeProTool() {
                                             <button
                                                 key={type}
                                                 onClick={() => setCornerDotOptions(prev => ({ ...prev, type }))}
-                                                className={`flex-1 p-2 rounded-lg text-xs font-semibold capitalize border transition-all ${cornerDotOptions.type === type ? 'bg-primary/10 border-blue-500 text-blue-600' : 'bg-card dark:bg-slate-900 border-border dark:border-slate-700 text-muted-foreground dark:text-muted-foreground hover:bg-secondary dark:hover:bg-slate-800'}`}
+                                                className={`flex-1 p-2 rounded-lg text-xs font-semibold capitalize border transition-all ${cornerDotOptions.type === type ? 'bg-primary/10 border-primary text-primary' : 'bg-card dark:bg-slate-900 border-border dark:border-slate-700 text-muted-foreground dark:text-muted-foreground hover:bg-secondary dark:hover:bg-slate-800'}`}
                                             >
                                                 {type}
                                             </button>
@@ -371,8 +431,8 @@ export default function QrCodeProTool() {
                                     {logo && (
                                         <div className="flex items-center gap-4 flex-1">
                                             <div className="h-12 w-12 rounded-lg border border-border p-1 bg-card relative group">
-                                                <img src={logo} className="w-full h-full object-contain" />
-                                                <button onClick={() => setLogo(null)} className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <img src={logo} alt="QR logo preview" className="w-full h-full object-contain" />
+                                                <button type="button" aria-label="Remove logo" onClick={() => setLogo(null)} className="absolute -top-1 -right-1 rounded-full bg-red-500 p-0.5 text-white opacity-100 transition-opacity focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:opacity-0 md:group-hover:opacity-100">
                                                     <Trash2 className="w-3 h-3" />
                                                 </button>
                                             </div>
@@ -382,7 +442,7 @@ export default function QrCodeProTool() {
                                                         <span>Size</span>
                                                         <span>{Math.round(logoSize * 100)}%</span>
                                                     </div>
-                                                    <input type="range" min="0.1" max="0.5" step="0.05" value={logoSize} onChange={e => setLogoSize(Number(e.target.value))} className="w-full accent-blue-600 h-1 bg-secondary rounded-full appearance-none" />
+                                                    <input type="range" min="0.1" max="0.5" step="0.05" value={logoSize} onChange={e => setLogoSize(Number(e.target.value))} className="w-full accent-primary h-1 bg-secondary rounded-full appearance-none" />
                                                 </div>
                                             </div>
                                         </div>
@@ -403,6 +463,10 @@ export default function QrCodeProTool() {
                                     <div ref={ref} />
                                 </div>
 
+                                {qrError && (
+                                    <p role="alert" className="relative z-10 mt-4 max-w-sm rounded-xl bg-destructive/10 text-destructive px-4 py-3 text-sm font-bold text-center">{qrError}</p>
+                                )}
+
                                 {!hasContent && (
                                     <div className="absolute inset-0 z-20 bg-card/80 backdrop-blur-sm flex items-center justify-center flex-col text-muted-foreground">
                                         <QrCode className="w-16 h-16 mb-4 opacity-50" />
@@ -414,7 +478,7 @@ export default function QrCodeProTool() {
                                     <button
                                         onClick={() => download('png')}
                                         disabled={!hasContent}
-                                        className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-bold text-lg shadow-lg hover:shadow-xl hover:translate-y-[-2px] transition-all disabled:opacity-50 disabled:hover:translate-y-0"
+                                        className="w-full py-4 bg-primary hover:bg-primary/90 text-primary-foreground rounded-2xl font-bold text-lg shadow-lg hover:shadow-xl hover:translate-y-[-2px] transition-all disabled:opacity-50 disabled:hover:translate-y-0"
                                     >
                                         Download PNG
                                     </button>
@@ -438,6 +502,39 @@ export default function QrCodeProTool() {
                                 </div>
                             </div>
                         </div>
+
+                        {history.length > 0 && (
+                            <div className="bg-card dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-border dark:border-slate-700">
+                                <button
+                                    onClick={() => setShowHistory(prev => !prev)}
+                                    aria-expanded={showHistory}
+                                    className="w-full flex items-center justify-between font-bold text-foreground"
+                                >
+                                    <span className="flex items-center gap-2"><History className="w-4 h-4 text-primary" /> Recent Downloads ({history.length})</span>
+                                    <span className="text-xs text-muted-foreground">{showHistory ? 'Hide' : 'Show'}</span>
+                                </button>
+                                {showHistory && (
+                                    <div className="mt-4 grid grid-cols-3 sm:grid-cols-5 gap-3">
+                                        {history.map(entry => (
+                                            <button
+                                                key={entry.id}
+                                                onClick={() => restoreSettings(entry.settings)}
+                                                title={`Restore: ${entry.value}`}
+                                                className="group text-left"
+                                            >
+                                                {entry.preview ? (
+                                                    <img src={entry.preview} alt={`QR code for ${entry.type}`} className="w-full aspect-square object-contain rounded-lg border border-border bg-white group-hover:ring-2 ring-primary" />
+                                                ) : (
+                                                    <span className="flex w-full aspect-square items-center justify-center rounded-lg border border-border bg-secondary text-xs font-bold text-muted-foreground">QR</span>
+                                                )}
+                                                <span className="mt-1 block truncate text-[10px] font-bold uppercase text-muted-foreground">{entry.type}</span>
+                                                <span className="block truncate text-[10px] text-muted-foreground">{entry.value}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </div>
 
                 </div>

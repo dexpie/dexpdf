@@ -29,7 +29,7 @@ export default function CloudConversionOption({ value, onChange, disabled = fals
         </div>
       </div>
       {value === 'cloud' && (
-        <div className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs leading-5 text-blue-900 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-100">
+        <div className="rounded-xl border border-primary/30 bg-primary/5 px-3 py-2.5 text-xs leading-5 text-foreground dark:border-primary/20 dark:bg-primary/10 dark:text-foreground">
           Cloud mode uploads this file to the configured conversion provider. Use Local for confidential documents or when the server token is unavailable.
         </div>
       )}

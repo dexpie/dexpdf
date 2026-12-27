@@ -4,9 +4,12 @@ import ToolLayout from '../components/common/ToolLayout'
 import FileDropZone from '../components/common/FileDropZone'
 import { useTranslation } from 'react-i18next'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Image, Download, FileText, Settings, AlertTriangle, CheckCircle, Layers } from 'lucide-react'
+import { Image as ImageIcon, Download, FileText, Settings, AlertTriangle, CheckCircle, Layers } from 'lucide-react'
 import JSZip from 'jszip'
 import { saveAs } from 'file-saver'
+import { configurePdfWorker } from '../utils/pdfWorker'
+
+configurePdfWorker()
 
 /**
  * PdfToPngTool - Convert PDF pages to PNG images
@@ -129,7 +132,7 @@ export default function PdfToPngTool() {
           <FileDropZone
             accept=".pdf"
             onChange={handleFileChange}
-            icon={<Image className="w-12 h-12 text-primary" />}
+            icon={<ImageIcon className="w-12 h-12 text-primary" />}
             title="Upload PDF"
             subtitle="Convert PDF pages to PNG images"
           />
@@ -200,7 +203,7 @@ export default function PdfToPngTool() {
             >
               {busy ? (
                 <>
-                  <div className="w-5 h-5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+                  <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
                   Converting... {progress}%
                 </>
               ) : (

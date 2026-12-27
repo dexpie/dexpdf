@@ -13,28 +13,35 @@ import {
 } from '@/lib/seo'
 
 export const metadata: Metadata = {
-  title: 'PDF Tools, QR Tools, and Local-First Document Workflows',
-  description: SITE_DESCRIPTION,
+  title: 'Free Online PDF Tools — Merge, Compress, Convert, OCR Tanpa Upload',
+  description: '131 free PDF and document tools that run in your browser. Merge, split, compress, PDF to Word, OCR, sign, unlock, QR code — no upload, no signup, no daily limit.',
   alternates: {
     canonical: SITE_URL,
   },
   keywords: [
-    'pdf tools',
+    'pdf tools online',
+    'alat pdf gratis',
     'merge pdf',
+    'gabung pdf',
     'compress pdf',
+    'kompres pdf',
     'pdf to word',
+    'pdf ke word',
+    'ocr pdf',
     'sign pdf',
+    'unlock pdf',
     'qr code generator',
     'qr code reader',
+    'pdf tools tanpa upload',
     'local first pdf tools',
   ],
   openGraph: {
-    title: `${SITE_NAME} | PDF Tools, QR Tools, and Local-First Workflows`,
+    title: `${SITE_NAME} — Free Online PDF Tools, No Upload, Tanpa Daftar`,
     description: SITE_DESCRIPTION,
     url: SITE_URL,
   },
   twitter: {
-    title: `${SITE_NAME} | PDF Tools and QR Tools`,
+    title: `${SITE_NAME} — Free Online PDF Tools, No Upload`,
     description: SITE_DESCRIPTION,
   },
 }

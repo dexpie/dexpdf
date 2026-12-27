@@ -218,7 +218,7 @@ export default function AnnotateTool() {
               <div className="flex items-center gap-2 border-r border-border pr-4">
                 <button
                   onClick={() => setTool('pen')}
-                  className={`p-2 rounded-xl transition-all ${tool === 'pen' ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30' : 'text-muted-foreground hover:bg-secondary'}`}
+                  className={`p-2 rounded-xl transition-all ${tool === 'pen' ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25' : 'text-muted-foreground hover:bg-secondary'}`}
                 >
                   <Pen className="w-5 h-5" />
                 </button>
@@ -247,7 +247,7 @@ export default function AnnotateTool() {
                     type="range" min="1" max="20"
                     value={brushSize}
                     onChange={e => setBrushSize(Number(e.target.value))}
-                    className="w-24 h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-blue-600"
+                    className="w-24 h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-primary"
                   />
                 </div>
               )}
@@ -258,7 +258,7 @@ export default function AnnotateTool() {
                 <button
                   onClick={exportAnnotated}
                   disabled={busy}
-                  className="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-lg shadow-blue-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
+                  className="bg-primary text-primary-foreground px-4 py-2 rounded-xl text-sm font-bold shadow-lg shadow-primary/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
                 >
                   {busy ? 'Saving...' : <><Save className="w-4 h-4" /> Save PDF</>}
                 </button>
@@ -280,7 +280,7 @@ export default function AnnotateTool() {
                 </div>
               ) : (
                 <div className="flex items-center justify-center text-muted-foreground gap-2">
-                  <div className="w-6 h-6 border-2 border-[hsl(var(--hairline)/0.4)] border-t-transparent rounded-full animate-spin"></div>
+                  <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
                   Rendering...
                 </div>
               )}

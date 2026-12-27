@@ -7,6 +7,7 @@ import ToolLayout from '../components/common/ToolLayout'
 import FileDropZone from '../components/common/FileDropZone'
 import ActionButtons from '../components/common/ActionButtons'
 import { canvasToPdfBlob } from '../utils/canvasPdf'
+import { sanitizeHtmlForRender } from '../utils/sanitizeHtml'
 import { downloadBlob } from '../utils/fileHelpers'
 import { useTranslation } from 'react-i18next'
 import { FileCode, FileOutput, AlertCircle, CheckCircle, Globe } from 'lucide-react'
@@ -56,8 +57,9 @@ export default function HtmlToPdfTool() {
             wrapper.style.left = '-9999px'
             wrapper.style.width = '1000px' // Desktop-ish width
             wrapper.style.background = 'white'
-            wrapper.innerHTML = htmlContent
-            wrapper.querySelectorAll('script, iframe, object, embed').forEach(node => node.remove())
+            // Sanitize in an inert document first: the source file is untrusted
+            // and must not run scripts/handlers in the DexPDF origin.
+            wrapper.innerHTML = sanitizeHtmlForRender(htmlContent)
 
             document.body.appendChild(wrapper)
 

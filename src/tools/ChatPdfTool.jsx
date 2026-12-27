@@ -4,6 +4,7 @@ import * as pdfjsLib from 'pdfjs-dist'
 import { configurePdfWorker } from '../utils/pdfWorker'
 import { useTranslation } from 'react-i18next'
 import ToolLayout from '../components/common/ToolLayout'
+import AiModelSelect from '../components/common/AiModelSelect'
 import FileDropZone from '../components/common/FileDropZone'
 import AiChatWindow from '../components/AiChatWindow'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -19,7 +20,7 @@ const ApiKeyModal = ({ onSave, onClose }) => {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="bg-card dark:bg-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl border border-border dark:border-slate-700">
                 <div className="text-center mb-6">
-                    <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <div className="w-12 h-12 bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary rounded-full flex items-center justify-center mx-auto mb-4">
                         <Sparkles className="w-6 h-6" />
                     </div>
                     <h3 className="text-xl font-bold text-foreground dark:text-slate-200">Enable AI Intelligence</h3>
@@ -32,16 +33,16 @@ const ApiKeyModal = ({ onSave, onClose }) => {
                     value={input}
                     onChange={e => setInput(e.target.value)}
                     placeholder="Enter Gemini API Key"
-                    className="w-full p-3 rounded-xl border border-border dark:border-slate-600 bg-secondary dark:bg-slate-900 text-foreground dark:text-slate-200 mb-4 focus:ring-2 ring-blue-500 outline-none"
+                    className="w-full p-3 rounded-xl border border-border dark:border-slate-600 bg-secondary dark:bg-slate-900 text-foreground dark:text-slate-200 mb-4 focus:ring-2 ring-primary outline-none"
                 />
                 <button
                     onClick={() => { if (input) onSave(input) }}
-                    className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-all"
+                    className="w-full py-3 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-bold transition-all"
                 >
                     Save & Continue
                 </button>
                 <div className="mt-4 text-center">
-                    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" className="text-xs text-blue-500 hover:underline">
+                    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">
                         Get a free API Key here
                     </a>
                 </div>
@@ -61,6 +62,7 @@ export default function ChatPdfTool() {
     const { t } = useTranslation()
     const [file, setFile] = useState(null)
     const [extractedText, setExtractedText] = useState('')
+    const [extractedPages, setExtractedPages] = useState([])
     const [isProcessing, setIsProcessing] = useState(false)
     const [messages, setMessages] = useState([])
     const [isTyping, setIsTyping] = useState(false)
@@ -88,18 +90,43 @@ export default function ChatPdfTool() {
         setIsTyping(true)
 
         try {
+            // Retrieve the most relevant pages for this question instead of
+            // always sending the first 100k characters of the document.
+            const stopwords = new Set(['the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'on', 'for', 'with', 'what', 'when', 'where', 'who', 'why', 'how', 'yang', 'dan', 'di', 'ke', 'dari', 'untuk', 'apa', 'kapan', 'dimana', 'mengapa', 'bagaimana', 'adalah', 'ini', 'itu'])
+            const queryTerms = [...new Set((query.toLowerCase().match(/[a-zà-ÿ]{4,}/g) || []).filter(w => !stopwords.has(w)))]
+            let contextPages = extractedPages
+            if (extractedPages.length > 6 && queryTerms.length) {
+                const scored = extractedPages.map(page => {
+                    const haystack = page.text.toLowerCase()
+                    let score = 0
+                    for (const term of queryTerms) {
+                        const hits = haystack.split(term).length - 1
+                        score += hits > 0 ? 2 + Math.min(3, hits) : 0
+                    }
+                    return { ...page, score }
+                })
+                const relevant = scored.filter(p => p.score > 0).sort((a, b) => b.score - a.score).slice(0, 6)
+                if (relevant.length) {
+                    contextPages = relevant.sort((a, b) => a.page - b.page)
+                }
+            }
+            const contextText = contextPages.length
+                ? contextPages.map(p => `--- Page ${p.page} ---\n${p.text}`).join('\n\n').slice(0, 60000)
+                : extractedText.slice(0, 60000)
+
             const prompt = `
-            You are an intelligent PDF assistant. 
-            Here is the content of the document:
+            You are an intelligent PDF assistant.
+            Here are the most relevant excerpts of the document (with page numbers):
             """
-            ${extractedText.slice(0, 100000)} 
+            ${contextText}
             """
             
             User Question: ${query}
             
-            Answer the user's question based ONLY on the document provided. 
+            Answer the user's question based ONLY on the document excerpts provided.
             If the answer is not in the document, say so politely.
             Keep your answer concise and helpful. Use Markdown formatting.
+            When you mention facts from the document, cite the page like (Page 3).
             `
             const responseText = await generateContent(apiKey, prompt)
             setMessages(prev => [...prev, { role: 'ai', content: responseText }])
@@ -124,22 +151,36 @@ export default function ChatPdfTool() {
         setIsProcessing(true)
         setMessages([])
         setExtractedText('')
+        setExtractedPages([])
 
         try {
             const buffer = await f.arrayBuffer()
             const pdf = await pdfjsLib.getDocument({ data: buffer }).promise
             let fullText = ''
 
-            const maxPages = Math.min(pdf.numPages, 15) // Increased limit
+            const maxPages = Math.min(pdf.numPages, 50)
+            const pages = []
             for (let i = 1; i <= maxPages; i++) {
                 const page = await pdf.getPage(i)
                 const textContent = await page.getTextContent()
-                const pageText = textContent.items.map(item => item.str).join(' ')
+                let pageText = ''
+                let lastY = null
+                for (const item of textContent.items) {
+                    if (!item.str) continue
+                    const y = item.transform?.[5]
+                    if (lastY !== null && typeof y === 'number' && Math.abs(y - lastY) > 2) pageText += '\n'
+                    else if (pageText && !pageText.endsWith('\n') && !pageText.endsWith(' ') && !item.str.startsWith(' ')) pageText += ' '
+                    pageText += item.str
+                    if (item.hasEOL) pageText += '\n'
+                    if (typeof y === 'number') lastY = y
+                }
+                pages.push({ page: i, text: pageText.trim() })
                 fullText += pageText + '\n'
             }
             if (!fullText.trim()) throw new Error('No extractable text found. Run OCR first for scanned PDFs.')
 
             setExtractedText(fullText)
+            setExtractedPages(pages)
 
             // Quick Insights for Greeting
             const pageCount = pdf.numPages
@@ -165,7 +206,7 @@ export default function ChatPdfTool() {
     }
 
     return (
-        <ToolLayout title="Chat with PDF" description="Ask Gemini about extracted text from the first fifteen pages.">
+        <ToolLayout title="Chat with PDF" description="Ask Gemini about your PDF - it searches the first 50 pages and cites page numbers.">
 
             <AnimatePresence>
                 {showKeyModal && <ApiKeyModal onSave={handleSaveKey} onClose={() => setShowKeyModal(false)} />}
@@ -218,13 +259,15 @@ export default function ChatPdfTool() {
                                 <p className="text-[10px] text-muted-foreground dark:text-muted-foreground leading-relaxed font-mono">
                                     {isProcessing ? (
                                         <span className="flex items-center gap-2 text-indigo-500">
-                                            <Loader2 className="w-3 h-3 animate-spin" /> Analyzing...
+                                            <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span> Analyzing...
                                         </span>
                                     ) : (
                                         extractedText.slice(0, 300) + "..."
                                     )}
                                 </p>
                             </div>
+
+                            <AiModelSelect className="mt-4" />
 
                             <button onClick={() => setFile(null)} className="mt-4 text-sm text-red-500 font-medium hover:underline text-left">
                                 Change File

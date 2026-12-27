@@ -4,16 +4,17 @@ import { useRouter } from 'next/navigation'
 import { Command } from 'cmdk'
 import {
     FileText, Search, Zap,
-    Mic, MicOff, Clock, Star, Activity
+    Mic, MicOff, Clock, Star, Home
 } from 'lucide-react'
 import { useVoiceCommands } from '@/hooks/useVoiceCommands'
 import './CommandPalette.css'
 
 const CATEGORY_ACCENTS = {
-    organize: 'bg-blue-100 text-blue-700',
-    convert: 'bg-cyan-100 text-cyan-700',
-    security: 'bg-emerald-100 text-emerald-700',
-    create: 'bg-blue-100 text-blue-700',
+    organize: 'bg-primary/10 text-primary',
+    convert: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-300',
+    security: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
+    create: 'bg-primary/10 text-primary',
+    utilities: 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
 }
 
 export default function CommandPalette({ tools, isOpen, onClose }) {
@@ -73,7 +74,7 @@ export default function CommandPalette({ tools, isOpen, onClose }) {
                         Merge PDFs
                     </Command.Item>
                     <Command.Item onSelect={() => goTo('/qr-code')} className="cmdk-item">
-                        <FileText className="mr-2 h-4 w-4 text-blue-600" />
+                        <FileText className="mr-2 h-4 w-4 text-primary" />
                         Open QR Code Studio
                     </Command.Item>
                 </Command.Group>
@@ -108,9 +109,9 @@ export default function CommandPalette({ tools, isOpen, onClose }) {
                         <Star className="mr-2 h-4 w-4" />
                         Star on GitHub
                     </Command.Item>
-                    <Command.Item onSelect={() => runCommand(() => { })} className="cmdk-item">
-                        <Activity className="mr-2 h-4 w-4" />
-                        System Status: Online
+                    <Command.Item onSelect={() => goTo('/')} className="cmdk-item">
+                        <Home className="mr-2 h-4 w-4" />
+                        Back to Home
                     </Command.Item>
                 </Command.Group>
             </Command.List>

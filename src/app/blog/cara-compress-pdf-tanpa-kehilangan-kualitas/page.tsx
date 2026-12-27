@@ -32,7 +32,7 @@ export default function CompressPdfGuidePage() {
         <h1 className="mt-3 text-4xl font-black tracking-[-0.04em] text-foreground md:text-6xl">Cara Compress PDF Tanpa Kehilangan Kualitas</h1>
         <p className="mt-5 text-lg leading-8 text-muted-foreground">Ukuran PDF terlalu besar untuk email atau upload? Kuncinya bukan selalu kompresi paling agresif, tetapi memilih level yang sesuai dengan tujuan file.</p>
 
-        <div className="mt-8 rounded-3xl border border-blue-100 bg-blue-50/70 p-6 dark:border-blue-500/20 dark:bg-blue-950/20">
+        <div className="mt-8 rounded-3xl border border-primary/20 bg-primary/5 p-6 dark:border-primary/20 dark:bg-primary/10">
           <p className="text-sm font-black text-foreground">Jawaban singkat</p>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">Mulai dari kompresi ringan untuk kontrak dan dokumen dengan teks. Gunakan kompresi lebih tinggi untuk scan atau lampiran yang hanya perlu dibaca di layar. Selalu periksa hasil sebelum mengirim.</p>
           <Link href="/compress" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-sm hover:opacity-90">Coba Compress PDF <ArrowRight className="h-4 w-4" /></Link>

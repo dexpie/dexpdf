@@ -4,17 +4,25 @@ import React, { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ArrowLeft, Share2, Star } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { TOOLS } from '@/config/tools'
 import ToolProcessingBadge from '@/components/ToolProcessingBadge'
-import { getToolFormats, getToolMaxFileSize, getToolProcessingCopy } from '@/config/toolMetadata'
+import { getToolFormats, getToolMaxFileSize, getToolProcessing } from '@/config/toolMetadata'
 import {
   getFavoriteToolIds,
   PREFERENCES_EVENT,
   toggleFavoriteTool,
 } from '@/utils/toolPreferences'
 
-export default function ToolLayout({ title, description, children, features, steps }) {
+const PROCESSING_FALLBACK = {
+  local: 'Runs in your browser — files stay on this device',
+  mixed: 'Local by default, cloud only if you choose it',
+  server: 'Uses your own Gemini API key from the browser',
+}
+
+export default function ToolLayout({ title, description, children, features }) {
   const pathname = usePathname()
+  const { t } = useTranslation()
   const [isFavorite, setIsFavorite] = useState(false)
   const [shareStatus, setShareStatus] = useState('')
 
@@ -33,13 +41,11 @@ export default function ToolLayout({ title, description, children, features, ste
     }
   }, [toolId])
 
-  const defaultFeatures = [
-    { label: 'Privacy-aware', desc: 'Local tools keep files on your device' },
-    { label: 'Fast workflow', desc: 'Clear controls with no unnecessary steps' },
-    { label: 'No account needed', desc: 'Start the core workflow immediately' },
-  ]
-
-  const toolFeatures = features || defaultFeatures
+  const processing = tool ? getToolProcessing(tool) : 'local'
+  const processingCopy = t(`meta.processing_${processing}`, { defaultValue: PROCESSING_FALLBACK[processing] || PROCESSING_FALLBACK.local })
+  const fileLimit = tool?.category === 'utilities'
+    ? t('meta.no_file_limit', { defaultValue: 'No file limit' })
+    : (tool ? getToolMaxFileSize(tool) : '')
 
   const toggleFavorite = () => {
     if (!toolId) return
@@ -105,12 +111,12 @@ export default function ToolLayout({ title, description, children, features, ste
           </div>
 
           {tool && (
-            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-              <span>{getToolProcessingCopy(tool)}</span>
-              <span aria-hidden="true" className="hidden sm:inline">·</span>
-              <span>Format: {getToolFormats(tool)}</span>
+            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground">
+              <span>{t('meta.format', { defaultValue: 'Format' })}: {getToolFormats(tool)}</span>
               <span aria-hidden="true">·</span>
-              <span>{getToolMaxFileSize(tool)}</span>
+              <span>{fileLimit}</span>
+              <span aria-hidden="true">·</span>
+              <span>{processingCopy}</span>
             </p>
           )}
         </div>
@@ -120,16 +126,18 @@ export default function ToolLayout({ title, description, children, features, ste
         {children}
       </main>
 
-      <section className="mx-auto mt-12 max-w-5xl px-4 md:px-6">
-        <div className="grid grid-cols-1 gap-3 border-t border-border pt-6 sm:grid-cols-3">
-          {toolFeatures.map((feature, index) => (
-            <div key={feature.label || index} className="text-left">
-              <h2 className="text-sm font-semibold text-foreground">{feature.label}</h2>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">{feature.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      {features?.length > 0 && (
+        <section className="mx-auto mt-12 max-w-5xl px-4 md:px-6">
+          <div className="grid grid-cols-1 gap-3 border-t border-border pt-6 sm:grid-cols-3">
+            {features.map((feature, index) => (
+              <div key={feature.label || index} className="text-left">
+                <h2 className="text-sm font-semibold text-foreground">{feature.label}</h2>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">{feature.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   )
 }

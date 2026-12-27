@@ -20,4 +20,6 @@ export function setAdConsent(value) {
   }
 }
 
-export default { getAdConsent, setAdConsent }
+const consent = { getAdConsent, setAdConsent }
+
+export default consent

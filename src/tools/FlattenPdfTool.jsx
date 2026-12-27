@@ -137,16 +137,16 @@ export default function FlattenPdfTool() {
             {/* Mode Switcher */}
             <div className="flex justify-center gap-4 mb-8">
                 <button
-                    className={`px-6 py-2 rounded-full font-medium transition-all ${!batchMode ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30' : 'bg-secondary dark:bg-slate-700 text-muted-foreground dark:text-muted-foreground hover:bg-secondary dark:hover:bg-slate-600'}`}
+                    className={`px-6 py-2 rounded-full font-medium transition-all ${!batchMode ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25' : 'bg-secondary dark:bg-slate-700 text-muted-foreground dark:text-muted-foreground hover:bg-secondary dark:hover:bg-slate-600'}`}
                     onClick={() => setBatchMode(false)}
                 >
-                    📄 Single File
+                    Single File
                 </button>
                 <button
-                    className={`px-6 py-2 rounded-full font-medium transition-all ${batchMode ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30' : 'bg-secondary dark:bg-slate-700 text-muted-foreground dark:text-muted-foreground hover:bg-secondary dark:hover:bg-slate-600'}`}
+                    className={`px-6 py-2 rounded-full font-medium transition-all ${batchMode ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25' : 'bg-secondary dark:bg-slate-700 text-muted-foreground dark:text-muted-foreground hover:bg-secondary dark:hover:bg-slate-600'}`}
                     onClick={() => setBatchMode(true)}
                 >
-                    🔄 Batch Process
+                    Batch Process
                 </button>
             </div>
 
@@ -195,18 +195,18 @@ export default function FlattenPdfTool() {
 
                                 <div className="bg-secondary dark:bg-slate-700/50 p-4 rounded-xl w-full max-w-md border border-border dark:border-slate-600 text-left">
                                     <h4 className="font-semibold text-foreground dark:text-muted-foreground text-sm mb-2 flex items-center gap-2">
-                                        <Shield className="w-4 h-4 text-blue-500" /> Security Mode
+                                        <Shield className="w-4 h-4 text-primary" /> Security Mode
                                     </h4>
                                     <div className="flex gap-2">
                                         <button
                                             onClick={() => setQuality('high')}
-                                            className={`flex-1 p-2 rounded-lg text-sm transition-all border ${quality === 'high' ? 'bg-card dark:bg-slate-800 border-blue-500 text-blue-600 shadow-sm font-bold' : 'border-border dark:border-slate-600 text-muted-foreground dark:text-muted-foreground hover:bg-secondary dark:hover:bg-slate-600'}`}
+                                            className={`flex-1 p-2 rounded-lg text-sm transition-all border ${quality === 'high' ? 'bg-card dark:bg-slate-800 border-primary text-primary shadow-sm font-bold' : 'border-border dark:border-slate-600 text-muted-foreground dark:text-muted-foreground hover:bg-secondary dark:hover:bg-slate-600'}`}
                                         >
                                             High Definition
                                         </button>
                                         <button
                                             onClick={() => setQuality('medium')}
-                                            className={`flex-1 p-2 rounded-lg text-sm transition-all border ${quality === 'medium' ? 'bg-card dark:bg-slate-800 border-blue-500 text-blue-600 shadow-sm font-bold' : 'border-border dark:border-slate-600 text-muted-foreground dark:text-muted-foreground hover:bg-secondary dark:hover:bg-slate-600'}`}
+                                            className={`flex-1 p-2 rounded-lg text-sm transition-all border ${quality === 'medium' ? 'bg-card dark:bg-slate-800 border-primary text-primary shadow-sm font-bold' : 'border-border dark:border-slate-600 text-muted-foreground dark:text-muted-foreground hover:bg-secondary dark:hover:bg-slate-600'}`}
                                         >
                                             Standard Web
                                         </button>

@@ -7,6 +7,9 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Monitor, Download, FileText, Settings, AlertTriangle, CheckCircle, Layers } from 'lucide-react'
 import JSZip from 'jszip'
 import { saveAs } from 'file-saver'
+import { configurePdfWorker } from '../utils/pdfWorker'
+
+configurePdfWorker()
 
 /**
  * PdfToWebPTool - Convert PDF pages to WebP images (for web)
@@ -232,7 +235,7 @@ export default function PdfToWebPTool() {
             >
               {busy ? (
                 <>
-                  <div className="w-5 h-5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+                  <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
                   Converting... {progress}%
                 </>
               ) : (

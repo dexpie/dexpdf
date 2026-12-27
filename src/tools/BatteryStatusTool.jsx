@@ -1,5 +1,6 @@
 ﻿import React, { useState, useEffect } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
+import ProcessingAnimation from '../components/common/ProcessingAnimation'
 import { Battery, BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, AlertTriangle } from 'lucide-react'
 
 export default function BatteryStatusTool() {
@@ -7,27 +8,45 @@ export default function BatteryStatusTool() {
     const [supported, setSupported] = useState(true)
 
     useEffect(() => {
-        if ('getBattery' in navigator) {
-            navigator.getBattery().then(batt => {
-                updateBattery(batt)
-                batt.addEventListener('levelchange', () => updateBattery(batt))
-                batt.addEventListener('chargingchange', () => updateBattery(batt))
-                batt.addEventListener('chargingtimechange', () => updateBattery(batt))
-                batt.addEventListener('dischargingtimechange', () => updateBattery(batt))
-            })
-        } else {
+        if (!('getBattery' in navigator)) {
             setSupported(false)
+            return undefined
+        }
+
+        let cancelled = false
+        let batteryObj = null
+        const updateBattery = () => {
+            if (cancelled || !batteryObj) return
+            setBattery({
+                level: batteryObj.level,
+                charging: batteryObj.charging,
+                chargingTime: batteryObj.chargingTime,
+                dischargingTime: batteryObj.dischargingTime
+            })
+        }
+
+        navigator.getBattery().then(batt => {
+            if (cancelled) return
+            batteryObj = batt
+            updateBattery()
+            batt.addEventListener('levelchange', updateBattery)
+            batt.addEventListener('chargingchange', updateBattery)
+            batt.addEventListener('chargingtimechange', updateBattery)
+            batt.addEventListener('dischargingtimechange', updateBattery)
+        }).catch(() => {
+            if (!cancelled) setSupported(false)
+        })
+
+        return () => {
+            cancelled = true
+            if (batteryObj) {
+                batteryObj.removeEventListener('levelchange', updateBattery)
+                batteryObj.removeEventListener('chargingchange', updateBattery)
+                batteryObj.removeEventListener('chargingtimechange', updateBattery)
+                batteryObj.removeEventListener('dischargingtimechange', updateBattery)
+            }
         }
     }, [])
-
-    const updateBattery = (batt) => {
-        setBattery({
-            level: batt.level,
-            charging: batt.charging,
-            chargingTime: batt.chargingTime,
-            dischargingTime: batt.dischargingTime
-        })
-    }
 
     const formatTime = (seconds) => {
         if (!isFinite(seconds)) return 'Calculating...'
@@ -48,7 +67,15 @@ export default function BatteryStatusTool() {
         )
     }
 
-    if (!battery) return null
+    if (!battery) {
+        return (
+            <ToolLayout title="Battery Status" description="Monitor battery level and charging state.">
+                <div className="max-w-md mx-auto p-12 bg-card border border-border rounded-[3rem]">
+                    <ProcessingAnimation label="Reading battery status…" />
+                </div>
+            </ToolLayout>
+        )
+    }
 
     const levelPercent = Math.round(battery.level * 100)
     let Icon = Battery
@@ -95,11 +122,11 @@ export default function BatteryStatusTool() {
                         <div className="flex justify-between items-center p-4 bg-secondary rounded-2xl">
                             <span className="text-muted-foreground font-bold">Status</span>
                             <span className={`font-black ${battery.charging ? 'text-green-500' : 'text-foreground'}`}>
-                                {battery.charging ? 'Charging' : 'Discharging'}
+                                {battery.charging ? (levelPercent >= 100 ? 'Fully charged' : 'Charging') : 'Discharging'}
                             </span>
                         </div>
 
-                        {battery.charging && (
+                        {battery.charging && levelPercent < 100 && (
                             <div className="flex justify-between items-center p-4 bg-secondary rounded-2xl">
                                 <span className="text-muted-foreground font-bold">Time to Full</span>
                                 <span className="font-black text-foreground">{formatTime(battery.chargingTime)}</span>

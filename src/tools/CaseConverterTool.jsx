@@ -1,19 +1,24 @@
 import React, { useState } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
-import { Type, Copy, RefreshCw } from 'lucide-react'
-import { triggerConfetti } from '../utils/confetti'
+import { Check, Type, Copy } from 'lucide-react'
+import { useCopied } from '../hooks/useCopied'
 
 export default function CaseConverterTool() {
     const [text, setText] = useState('')
+    const { copied, copy } = useCopied()
 
     // Case Functions
     const toLowerCase = (s) => s.toLowerCase()
     const toUpperCase = (s) => s.toUpperCase()
-    const toTitleCase = (s) => s.toLowerCase().replace(/(?:^|\s)\w/g, m => m.toUpperCase())
-    const toSentenceCase = (s) => s.toLowerCase().replace(/(^\w|\.\s+\w)/g, m => m.toUpperCase())
+    const toTitleCase = (s) => s.toLowerCase().replace(/\b\w/g, m => m.toUpperCase())
+    const toSentenceCase = (s) => s.toLowerCase().replace(/(^\s*\w|[.!?]\s*\w)/g, m => m.toUpperCase())
 
-    // Complex cases requiring word splitting
-    const getWords = (s) => s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]/g, ' ').split(/\s+/).filter(w => w)
+    // Complex cases requiring word splitting (incl. acronym boundary: HTTPSConnection -> HTTPS Connection)
+    const getWords = (s) => s
+        .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+        .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+        .replace(/[_-]+/g, ' ')
+        .split(/\s+/).filter(w => w)
 
     const toCamelCase = (s) => {
         const words = getWords(s)
@@ -24,7 +29,15 @@ export default function CaseConverterTool() {
     const toKebabCase = (s) => getWords(s).map(w => w.toLowerCase()).join('-')
     const toPascalCase = (s) => getWords(s).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join('')
     const toConstantCase = (s) => getWords(s).map(w => w.toUpperCase()).join('_')
-    const toAlternatingCase = (s) => s.split('').map((c, i) => i % 2 === 0 ? c.toLowerCase() : c.toUpperCase()).join('')
+    const toAlternatingCase = (s) => {
+        let letterIndex = 0
+        return [...s].map(c => {
+            if (!/[a-zA-Z]/.test(c)) return c
+            const converted = letterIndex % 2 === 0 ? c.toLowerCase() : c.toUpperCase()
+            letterIndex += 1
+            return converted
+        }).join('')
+    }
 
     const CONVERTERS = [
         { name: 'lower case', fn: toLowerCase },
@@ -39,10 +52,7 @@ export default function CaseConverterTool() {
         { name: 'aLtErNaTiNg', fn: toAlternatingCase },
     ]
 
-    const handleCopy = () => {
-        navigator.clipboard.writeText(text)
-        triggerConfetti()
-    }
+    const handleCopy = () => copy(text)
 
     return (
         <ToolLayout title="Case Converter" description="Convert text style instantly.">
@@ -53,8 +63,8 @@ export default function CaseConverterTool() {
                         <label className="font-bold text-muted-foreground flex items-center gap-2">
                             <Type className="w-4 h-4" /> Text Input
                         </label>
-                        <button onClick={handleCopy} className="text-blue-600 hover:text-blue-500 font-bold bg-primary/10 px-3 py-1 rounded-lg text-sm flex items-center gap-1">
-                            <Copy className="w-4 h-4" /> Copy
+                        <button onClick={handleCopy} disabled={!text} className="text-primary hover:text-primary font-bold bg-primary/10 px-3 py-1 rounded-lg text-sm flex items-center gap-1 disabled:opacity-50">
+                            {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copied ? 'Copied!' : 'Copy'}
                         </button>
                     </div>
                     <textarea
@@ -70,7 +80,7 @@ export default function CaseConverterTool() {
                         <button
                             key={c.name}
                             onClick={() => setText(c.fn(text))}
-                            className="bg-card border border-border hover:border-blue-400 hover:bg-primary/10 hover:text-blue-700 text-muted-foreground font-bold py-3 px-2 rounded-xl text-sm transition-all shadow-sm"
+                            className="bg-card border border-border hover:border-primary hover:bg-primary/10 hover:text-primary text-muted-foreground font-bold py-3 px-2 rounded-xl text-sm transition-all shadow-sm"
                         >
                             {c.name}
                         </button>

@@ -47,7 +47,7 @@ export default function ProgressBar() {
       )}
     >
       {status === 'progress' ? (
-        <Loader2 className="w-5 h-5 animate-spin text-primary" />
+        <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span>
       ) : (
         <CheckCircle2 className="w-5 h-5 text-green-600" />
       )}

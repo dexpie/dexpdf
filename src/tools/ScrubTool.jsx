@@ -101,7 +101,7 @@ export default function ScrubTool() {
                         {/* Metadata Preview Card */}
                         <div className="bg-card rounded-2xl border border-border shadow-sm p-6">
                             <div className="flex items-center gap-3 mb-4 text-foreground font-bold border-b border-border pb-3">
-                                <FileSearch className="w-5 h-5 text-blue-500" />
+                                <FileSearch className="w-5 h-5 text-primary" />
                                 <span>Current Metadata</span>
                             </div>
 

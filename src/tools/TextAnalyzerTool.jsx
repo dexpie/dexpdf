@@ -1,16 +1,18 @@
 ﻿import React, { useState } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
-import { Type, AlignLeft, Hash, Clock, Copy, Trash2 } from 'lucide-react'
-import { triggerConfetti } from '../utils/confetti'
+import { Check, Copy, Trash2 } from 'lucide-react'
+import { useCopied } from '../hooks/useCopied'
 
 export default function TextAnalyzerTool() {
     const [text, setText] = useState('')
+    const { copied, copy } = useCopied()
 
+    const wordCount = text.trim() === '' ? 0 : text.trim().split(/\s+/).length
     const stats = {
         chars: text.length,
-        words: text.trim() === '' ? 0 : text.trim().split(/\s+/).length,
+        words: wordCount,
         lines: text.length === 0 ? 0 : text.split(/\r\n|\r|\n/).length,
-        time: Math.ceil(text.trim().split(/\s+/).length / 200) // Avg reading speed
+        time: Math.ceil(wordCount / 200) // Avg reading speed (200 wpm)
     }
 
     const transform = (type) => {
@@ -26,14 +28,9 @@ export default function TextAnalyzerTool() {
         if (type === 'sentence') {
             newText = text.toLowerCase().replace(/(^\s*\w|[\.\!\?]\s*\w)/g, c => c.toUpperCase())
         }
-        if (type === 'reverse') newText = text.split('').reverse().join('')
+        if (type === 'reverse') newText = [...text].reverse().join('')
 
         setText(newText)
-    }
-
-    const copy = () => {
-        navigator.clipboard.writeText(text)
-        triggerConfetti()
     }
 
     return (
@@ -81,8 +78,8 @@ export default function TextAnalyzerTool() {
                         <button onClick={() => setText('')} className="flex items-center gap-2 text-red-500 font-bold text-sm hover:text-red-600">
                             <Trash2 className="w-4 h-4" /> Clear
                         </button>
-                        <button onClick={copy} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg font-bold text-sm hover:bg-blue-500 shadow-lg">
-                            <Copy className="w-4 h-4" /> Copy Text
+                        <button onClick={() => copy(text)} disabled={!text} className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg font-bold text-sm hover:bg-primary/90 shadow-lg disabled:opacity-50">
+                            {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copied ? 'Copied!' : 'Copy Text'}
                         </button>
                     </div>
                 </div>

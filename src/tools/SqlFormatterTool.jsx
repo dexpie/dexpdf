@@ -1,23 +1,33 @@
 import React, { useState } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
-import { Database, AlignLeft, Copy, Terminal } from 'lucide-react'
+import { Check, Database, AlignLeft, Copy, Terminal } from 'lucide-react'
 import { format } from 'sql-formatter'
+import { useCopied } from '../hooks/useCopied'
 
 export default function SqlFormatterTool() {
     const [input, setInput] = useState('SELECT * FROM users WHERE id = 1')
     const [output, setOutput] = useState('')
     const [language, setLanguage] = useState('sql')
     const [error, setError] = useState(null)
+    const { copied, copy } = useCopied()
 
-    const handleFormat = () => {
+    const runFormat = (text, lang) => {
         try {
-            const formatted = format(input, { language })
-            setOutput(formatted)
+            setOutput(format(text, { language: lang }))
             setError(null)
         } catch (e) {
             setError(e.message)
             setOutput('')
         }
+    }
+
+    const handleFormat = () => runFormat(input, language)
+
+    const handleLanguageChange = (next) => {
+        setLanguage(next)
+        // Re-format the already-formatted output in the new dialect so the
+        // panel never shows a result from the wrong language.
+        if (output) runFormat(input, next)
     }
 
     return (
@@ -32,7 +42,8 @@ export default function SqlFormatterTool() {
                         </label>
                         <select
                             value={language}
-                            onChange={e => setLanguage(e.target.value)}
+                            onChange={e => handleLanguageChange(e.target.value)}
+                            aria-label="SQL dialect"
                             className="text-xs font-bold bg-card border border-[hsl(var(--hairline)/0.4)] rounded-lg p-1 text-muted-foreground"
                         >
                             <option value="sql">Standard SQL</option>
@@ -44,7 +55,7 @@ export default function SqlFormatterTool() {
                     </div>
                     <textarea
                         value={input}
-                        onChange={e => setInput(e.target.value)}
+                        onChange={e => { setInput(e.target.value); setError(null) }}
                         placeholder="SELECT * FROM table..."
                         className="flex-1 w-full p-6 resize-none outline-none font-mono text-sm leading-relaxed text-foreground bg-secondary/50"
                     />
@@ -54,7 +65,7 @@ export default function SqlFormatterTool() {
                 <div className="flex flex-col justify-center gap-4">
                     <button
                         onClick={handleFormat}
-                        className="p-4 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 hover:scale-110 transition-all"
+                        className="p-4 bg-primary text-primary-foreground rounded-full shadow-lg hover:bg-primary/90 hover:scale-110 transition-all"
                         title="Format SQL"
                     >
                         <AlignLeft className="w-6 h-6" />
@@ -67,8 +78,13 @@ export default function SqlFormatterTool() {
                         <label className="font-bold text-muted-foreground flex items-center gap-2">
                             <Database className="w-4 h-4" /> Formatted
                         </label>
-                        <button onClick={() => navigator.clipboard.writeText(output)} className="text-muted-foreground hover:text-white">
-                            <Copy className="w-4 h-4" />
+                        <button
+                            onClick={() => copy(output)}
+                            disabled={!output}
+                            aria-label={copied ? 'Copied' : 'Copy formatted SQL'}
+                            className="text-muted-foreground hover:text-white disabled:opacity-40"
+                        >
+                            {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
                         </button>
                     </div>
                     <div className="flex-1 relative">
@@ -79,7 +95,7 @@ export default function SqlFormatterTool() {
                                 value={output}
                                 readOnly
                                 placeholder="Result..."
-                                className="absolute inset-0 w-full h-full p-6 resize-none outline-none font-mono text-sm leading-relaxed bg-transparent text-blue-300"
+                                className="absolute inset-0 w-full h-full p-6 resize-none outline-none font-mono text-sm leading-relaxed bg-transparent text-green-400"
                             />
                         )}
                     </div>

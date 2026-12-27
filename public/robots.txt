@@ -3,4 +3,11 @@ Allow: /
 Disallow: /api/
 Disallow: /private/
 
-Sitemap: https://dexpdf.com/sitemap.xml
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+Sitemap: https://pdf.dexpie.web.id/sitemap.xml
+Host: https://pdf.dexpie.web.id

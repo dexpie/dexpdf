@@ -107,7 +107,7 @@ export default function ScanTool() {
             />
             <div className="absolute inset-x-0 bottom-5 flex items-center justify-center gap-5">
               <button type="button" onClick={() => setFacingMode(mode => mode === 'user' ? 'environment' : 'user')} className="rounded-full bg-black/55 p-3 text-white backdrop-blur hover:bg-black/70" aria-label="Switch camera"><RefreshCw className="h-5 w-5" /></button>
-              <button type="button" onClick={capture} className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-white bg-white/20 shadow-xl transition active:scale-95" aria-label="Capture page"><span className="h-12 w-12 rounded-full bg-blue-600" /></button>
+              <button type="button" onClick={capture} className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-white bg-white/20 shadow-xl transition active:scale-95" aria-label="Capture page"><span className="h-12 w-12 rounded-full bg-primary" /></button>
               <button type="button" onClick={() => fileInputRef.current?.click()} className="rounded-full bg-black/55 p-3 text-white backdrop-blur hover:bg-black/70" aria-label="Import photos"><Images className="h-5 w-5" /></button>
               <input ref={fileInputRef} type="file" accept="image/jpeg,image/png" multiple onChange={importPhotos} className="hidden" />
             </div>
@@ -129,8 +129,8 @@ export default function ScanTool() {
           </div>
 
           {error && <div role="alert" className="mt-4 flex gap-2 rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-xs leading-5 text-destructive"><AlertTriangle className="h-4 w-4 shrink-0" />{error}</div>}
-          <button onClick={generatePdf} disabled={images.length === 0 || isBusy} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 font-black text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
-            {isBusy ? <RefreshCw className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}{isBusy ? 'Building PDF...' : 'Download PDF'}
+          <button onClick={generatePdf} disabled={images.length === 0 || isBusy} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 font-black text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50">
+            {isBusy ? <span className="flex items-end gap-1" aria-hidden="true"><span className="dex-bounce-dot bg-current" /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.15s' }} /><span className="dex-bounce-dot bg-current" style={{ animationDelay: '0.3s' }} /></span> : <Download className="h-5 w-5" />}{isBusy ? 'Building PDF...' : 'Download PDF'}
           </button>
         </aside>
       </div>

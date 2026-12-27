@@ -19,7 +19,7 @@ export default function OfflinePage() {
                 <div className="flex flex-col gap-3">
                     <button
                         onClick={() => window.location.reload()}
-                        className="w-full py-3 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
+                        className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-bold hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
                     >
                         <RefreshCcw className="w-4 h-4" /> Try Again
                     </button>

@@ -11,6 +11,8 @@ import { TOOLS } from '@/config/tools'
 export default function MyDocumentsPage() {
     const { history, clearHistory, exportHistory, importHistory } = useFileHistory()
     const importInputRef = React.useRef(null)
+    const [importStatus, setImportStatus] = React.useState(null)
+    const [confirmingClear, setConfirmingClear] = React.useState(false)
     const { t } = useTranslation()
     const recent = history.slice(0, 5)
     const completedCount = history.length
@@ -61,9 +63,9 @@ export default function MyDocumentsPage() {
         try {
             const parsed = JSON.parse(await file.text())
             const result = importHistory(parsed)
-            window.alert(`Imported ${result.added} record(s). ${result.skipped} skipped (duplicate or invalid).`)
+            setImportStatus({ kind: 'success', message: `Imported ${result.added} record(s). ${result.skipped} skipped (duplicate or invalid).` })
         } catch {
-            window.alert('That file is not a valid DexPDF backup.')
+            setImportStatus({ kind: 'error', message: 'That file is not a valid DexPDF backup.' })
         }
     }
 
@@ -74,51 +76,71 @@ export default function MyDocumentsPage() {
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
                     <div>
                         <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
-                            <Clock className="w-8 h-8 text-blue-600" />
+                            <Clock className="w-8 h-8 text-primary" />
                             My Documents
                         </h1>
                         <p className="text-muted-foreground mt-1">
                             Your local workspace history, shortcuts, and next actions.
                         </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         {history.length > 0 && (
                             <>
                                 <Button
                                     onClick={handleExport}
-                                    className="bg-card text-foreground border border-slate-300 hover:bg-secondary shadow-sm"
+                                    variant="outline"
                                 >
                                     <FileSpreadsheet className="w-4 h-4 mr-2" /> Export CSV
                                 </Button>
-                                {history.length > 0 && (
-                                    <Button
-                                        onClick={handleBackupJson}
-                                        className="bg-card text-foreground border border-slate-300 hover:bg-secondary shadow-sm"
-                                    >
-                                        Backup JSON
-                                    </Button>
-                                )}
+                                <Button
+                                    onClick={handleBackupJson}
+                                    variant="outline"
+                                >
+                                    Backup JSON
+                                </Button>
                                 <input ref={importInputRef} type="file" accept=".json" onChange={handleImportJson} className="hidden" aria-hidden="true" />
                                 <Button
                                     onClick={() => importInputRef.current?.click()}
                                     variant="outline"
-                                    className="border-slate-300"
                                 >
                                     <Upload className="w-4 h-4 mr-2" /> Restore
                                 </Button>
-                                <Button
-                                    variant="destructive"
-                                    onClick={() => {
-                                        if (confirm("Clear all processing history? This action cannot be undone.")) clearHistory()
-                                    }}
-                                    className="bg-card text-red-600 border border-red-200 hover:bg-red-50 hover:border-red-300 shadow-sm"
-                                >
-                                    <Trash2 className="w-4 h-4 mr-2" /> Clear Log
-                                </Button>
+                                {confirmingClear ? (
+                                    <>
+                                        <span className="inline-flex items-center text-sm font-semibold text-destructive">Clear all history?</span>
+                                        <Button
+                                            variant="destructive"
+                                            onClick={() => { clearHistory(); setConfirmingClear(false) }}
+                                        >
+                                            Confirm clear
+                                        </Button>
+                                        <Button variant="outline" onClick={() => setConfirmingClear(false)}>
+                                            Cancel
+                                        </Button>
+                                    </>
+                                ) : (
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => setConfirmingClear(true)}
+                                        className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                    >
+                                        <Trash2 className="w-4 h-4 mr-2" /> Clear Log
+                                    </Button>
+                                )}
                             </>
                         )}
                     </div>
                 </div>
+
+                {importStatus && (
+                    <div
+                        role={importStatus.kind === 'error' ? 'alert' : 'status'}
+                        className={`mb-6 flex items-center justify-between gap-4 rounded-xl border p-4 text-sm font-semibold ${importStatus.kind === 'error' ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-primary/30 bg-primary/10 text-primary'}`}
+                    >
+                        <span>{importStatus.message}</span>
+                        <button type="button" onClick={() => setImportStatus(null)} aria-label="Dismiss" className="rounded-md px-2 py-1 text-xs font-bold hover:bg-background/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Dismiss</button>
+                    </div>
+                )}
 
                 <div className="mb-8 grid gap-4 md:grid-cols-3">
                     <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
@@ -179,14 +201,14 @@ export default function MyDocumentsPage() {
                     </div>
                     {history.length === 0 ? (
                         <div className="p-12 text-center">
-                            <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mx-auto mb-6">
                                 <Clock className="w-8 h-8 text-muted-foreground" />
                             </div>
                             <h3 className="text-xl font-bold text-foreground mb-2">Processing History is Empty</h3>
                             <p className="text-muted-foreground mb-8">No operations recorded yet.</p>
                             <Link href="/">
-                                <Button size="lg" className="bg-blue-600 hover:bg-blue-700">
-                                    Start Processing
+                                <Button size="lg" asChild>
+                                    <Link href="/">Start Processing</Link>
                                 </Button>
                             </Link>
                         </div>
@@ -202,21 +224,18 @@ export default function MyDocumentsPage() {
                                         <th className="px-6 py-4 font-bold text-muted-foreground uppercase tracking-wider text-xs text-right">Status</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-slate-100">
+                                <tbody className="divide-y divide-border">
                                     {recent.map((item) => (
                                         <tr key={item.id} className="hover:bg-secondary transition-colors group">
                                             <td className="px-6 py-4 font-mono text-xs text-muted-foreground">
                                                 {item.opId || <span className="text-muted-foreground">LEGACY</span>}
                                             </td>
-                                            <td className="px-6 py-4 text-slate-600 whitespace-nowrap">
+                                            <td className="px-6 py-4 text-muted-foreground whitespace-nowrap">
                                                 {new Date(item.date).toLocaleString()}
                                             </td>
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-3">
-                                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.tool === 'merge' ? 'bg-red-100 text-red-600' :
-                                                            item.tool === 'split' ? 'bg-blue-100 text-blue-600' :
-                                                                'bg-indigo-100 text-indigo-600'
-                                                        }`}>
+                                                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-primary/10 text-primary">
                                                         <FileText className="w-4 h-4" />
                                                     </div>
                                                     <div>
@@ -232,7 +251,7 @@ export default function MyDocumentsPage() {
                                             </td>
                                             <td className="px-6 py-4 text-muted-foreground">{(item.outputSize || item.size) ? `${((item.outputSize || item.size) / 1024).toFixed(1)} KB` : 'N/A'}</td>
                                             <td className="px-6 py-4 text-right">
-                                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/15 text-primary">
                                                     Completed
                                                 </span>
                                             </td>

@@ -1,13 +1,17 @@
 ﻿import React, { useState } from 'react'
 import ToolLayout from '../components/common/ToolLayout'
-import { Tag, TrendingDown } from 'lucide-react'
+import { Tag } from 'lucide-react'
+
+const fmtMoney = (n) => (Number.isFinite(n) ? n : 0).toLocaleString(undefined, { maximumFractionDigits: 2 })
 
 export default function DiscountCalculatorTool() {
     const [price, setPrice] = useState(100)
     const [discount, setDiscount] = useState(25) // percentage
 
-    const saved = price * (discount / 100)
-    const final = price - saved
+    const safePrice = Math.max(0, Number(price) || 0)
+    const safeDiscount = Math.min(100, Math.max(0, Number(discount) || 0))
+    const saved = safePrice * (safeDiscount / 100)
+    const final = safePrice - saved
 
     return (
         <ToolLayout title="Discount Calculator" description="Calculate sale price and savings.">
@@ -17,8 +21,8 @@ export default function DiscountCalculatorTool() {
                     <div className="space-y-1">
                         <label className="text-xs font-bold text-muted-foreground uppercase">Original Price ($)</label>
                         <input
-                            type="number" value={price} onChange={e => setPrice(Number(e.target.value))}
-                            className="w-full text-3xl font-bold p-4 bg-secondary rounded-xl outline-none focus:ring-2 ring-orange-500 text-foreground"
+                            type="number" min="0" value={price} onChange={e => setPrice(e.target.value === '' ? '' : Number(e.target.value))}
+                            className="w-full text-3xl font-bold p-4 bg-secondary rounded-xl outline-none focus:ring-2 ring-primary text-foreground"
                         />
                     </div>
 
@@ -26,12 +30,12 @@ export default function DiscountCalculatorTool() {
                         <label className="text-xs font-bold text-muted-foreground uppercase">Discount (%)</label>
                         <div className="flex items-center gap-4">
                             <input
-                                type="range" min="0" max="100" value={discount} onChange={e => setDiscount(Number(e.target.value))}
-                                className="flex-1 h-3 bg-secondary rounded-lg appearance-none cursor-pointer accent-orange-500"
+                                type="range" min="0" max="100" value={safeDiscount} onChange={e => setDiscount(Number(e.target.value))}
+                                className="flex-1 h-3 bg-secondary rounded-lg appearance-none cursor-pointer accent-primary"
                             />
                             <input
-                                type="number" value={discount} onChange={e => setDiscount(Number(e.target.value))}
-                                className="w-20 text-center font-bold p-2 bg-secondary rounded-lg outline-none ring-1 ring-slate-200"
+                                type="number" min="0" max="100" value={discount} onChange={e => setDiscount(e.target.value === '' ? '' : Number(e.target.value))}
+                                className="w-20 text-center font-bold p-2 bg-secondary rounded-lg outline-none ring-1 ring-border"
                             />
                         </div>
                     </div>
@@ -40,7 +44,7 @@ export default function DiscountCalculatorTool() {
                         {[10, 20, 25, 30, 50, 75].map(d => (
                             <button
                                 key={d} onClick={() => setDiscount(d)}
-                                className={`px-4 py-2 rounded-lg font-bold text-sm ${discount === d ? 'bg-orange-600 text-white' : 'bg-secondary text-muted-foreground'}`}
+                                className={`px-4 py-2 rounded-lg font-bold text-sm ${safeDiscount === d ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground'}`}
                             >
                                 {d}%
                             </button>
@@ -53,15 +57,15 @@ export default function DiscountCalculatorTool() {
 
                     <div className="relative z-10">
                         <div className="text-orange-100 font-bold uppercase text-sm mb-1">Final Price</div>
-                        <div className="text-6xl font-black tracking-tighter">
-                            ${final.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                        <div className="text-6xl font-black tracking-tighter break-all">
+                            ${fmtMoney(final)}
                         </div>
                     </div>
 
                     <div className="relative z-10 p-4 bg-black/10 rounded-xl">
                         <div className="text-orange-100 font-bold uppercase text-xs mb-1">You Save</div>
                         <div className="text-3xl font-bold text-white">
-                            ${saved.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                            ${fmtMoney(saved)}
                         </div>
                     </div>
                 </div>

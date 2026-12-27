@@ -1,5 +1,5 @@
 import { ImageResponse } from 'next/og'
-import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/seo'
+import { SITE_NAME } from '@/lib/seo'
 
 export const runtime = 'edge'
 export const size = { width: 1200, height: 630 }
@@ -28,7 +28,7 @@ function DocGlyph() {
           transform: 'translateY(4px)',
         }}
       >
-        P
+        D
       </div>
     </div>
   )
@@ -57,11 +57,12 @@ export default function OpengraphImage() {
           <div style={{ color: '#35D68E', fontSize: 24, fontFamily: 'monospace', marginBottom: 20 }}>
             $ upload_required: false · files_transmitted: 0
           </div>
-          <div style={{ color: '#F3EFE4', fontSize: 74, fontWeight: 800, lineHeight: 1.08, letterSpacing: -2 }}>
-            PDF tools that feel<br />effortlessly fast.
+          <div style={{ display: 'flex', flexDirection: 'column', color: '#F3EFE4', fontSize: 74, fontWeight: 800, lineHeight: 1.08, letterSpacing: -2 }}>
+            <div>Free PDF tools.</div>
+            <div>No upload. No signup.</div>
           </div>
           <div style={{ color: '#8E97A3', fontSize: 27, marginTop: 22 }}>
-            {SITE_NAME} — {SITE_DESCRIPTION}
+            {`${SITE_NAME} — 131 PDF, convert, OCR, QR, and document tools in your browser.`}
           </div>
         </div>
       </div>
