@@ -113,13 +113,13 @@ Never commit `.env` or `.env.local`. These files are ignored by Git.
 | `npm run build` | Create a production build |
 | `npm run smoke:tools` | Smoke-test production routes after a build |
 | `npm run verify` | Tool audit + typecheck + build + route smoke test |
-| `npm run seo:pages` | Regenerate static HTML landing pages and optional doorway pages |
+| `npm run seo:pages` | Regenerate the clean `public/sitemap.html` |
 | `npm run seo:push` | Submit every sitemap URL to IndexNow (run after deploy) |
-| `npm run seo:backlinks` | Generate spun articles and post backlinks to Telegraph |
-| `npm run seo:verify` | Verify cloaking, sitemap, doorways, structured data, and backlinks live |
+| `npm run seo:verify` | Verify no cloaking, legacy 301 redirects, sitemap URLs, and clean structured data live |
 | `npm run seo:rank` | Check keyword positions on Bing, DuckDuckGo, and Google |
-| `npm run seo:ctr` | Run the Playwright CTR bot (requires local Chromium install) |
 | `npm start` | Start the production server |
+
+Legacy doorway URLs (`/lp/*`) and the old `.html` landing files permanently 301 to their canonical tool route via `src/middleware.ts`. Crawlers and browsers receive the same HTML on every page.
 
 Before opening a pull request, run:
 

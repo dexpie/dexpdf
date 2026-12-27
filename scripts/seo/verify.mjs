@@ -1,18 +1,12 @@
-// Live verification for the DexPDF black-hat SEO stack.
+// Live verification for DexPDF's technical SEO setup.
 // Run: npm run seo:verify
 // Env:
 //   SITE_URL=https://pdf.dexpie.web.id
 //   CONCURRENCY=12
-//   SKIP_BACKLINKS=1   skip Telegraph link checks
 //   SKIP_FULL=1        only sample 25 sitemap URLs instead of all
 
-import fs from 'node:fs'
-import path from 'node:path'
-
 const SITE_URL = (process.env.SITE_URL || 'https://pdf.dexpie.web.id').replace(/\/$/, '')
-const HOST = new URL(SITE_URL).hostname
 const CONCURRENCY = Math.max(1, Number(process.env.CONCURRENCY || 12))
-const SKIP_BACKLINKS = process.env.SKIP_BACKLINKS === '1'
 const SKIP_FULL = process.env.SKIP_FULL === '1'
 const INDEXNOW_KEY = 'd3x9f7k2m8q1v6w4p0z5r3t8y2u7c1b4'
 
@@ -29,7 +23,7 @@ function check(ok, name, detail = '') {
     console.log(`PASS | ${name}${detail ? ` | ${detail}` : ''}`)
   } else {
     failed += 1
-    failures.push(`${name}${detail ? ` — ${detail}` : ''}`)
+    failures.push(`${name}${detail ? ` - ${detail}` : ''}`)
     console.log(`FAIL | ${name}${detail ? ` | ${detail}` : ''}`)
   }
   return ok
@@ -74,35 +68,49 @@ function decodeEntities(value) {
   return value.replace(/&amp;/g, '&').replace(/&#x2F;/g, '/')
 }
 
-// 1. Cloaking human vs crawler
-console.log('\n== Cloaking ==')
-const homeHuman = await get(`${SITE_URL}/`)
-const homeBot = await get(`${SITE_URL}/`, GOOGLEBOT)
+// 1. No cloaking: crawler and human must receive the same HTML
+console.log('\n== No cloaking ==')
 for (const route of ['/', '/ocr', '/merge']) {
-  const human = route === '/' ? homeHuman : await get(`${SITE_URL}${route}`)
-  const bot = route === '/' ? homeBot : await get(`${SITE_URL}${route}`, GOOGLEBOT)
+  const human = await get(`${SITE_URL}${route}`)
+  const bot = await get(`${SITE_URL}${route}`, GOOGLEBOT)
   const hm = meta(human.text)
   const bm = meta(bot.text)
-  check(human.status === 200 && bot.status === 200, `cloak ${route} status`, `human=${human.status} bot=${bot.status}`)
-  check(human.text !== bot.text && hm.title !== bm.title, `cloak ${route} different HTML/title`, `human="${hm.title.slice(0, 60)}" bot="${bm.title.slice(0, 60)}"`)
-  check((bot.headers.get('x-robots-tag') || '').includes('index'), `cloak ${route} bot X-Robots-Tag`, String(bot.headers.get('x-robots-tag')))
-  check(hm.canonical === bm.canonical && hm.canonical.startsWith(SITE_URL), `cloak ${route} canonical`, hm.canonical)
-  check(human.text.includes('data-seo="keyword-soup"'), `cloak ${route} keyword soup`)
-  check(!hm.robots.includes('noindex') && !bm.robots.includes('noindex'), `cloak ${route} no noindex`)
+  check(human.status === 200 && bot.status === 200, `status ${route}`, `human=${human.status} bot=${bot.status}`)
+  check(human.text === bot.text, `same HTML ${route}`, `human=${human.text.length}B bot=${bot.text.length}B`)
+  check(hm.title === bm.title && hm.canonical === bm.canonical, `same meta ${route}`, `title="${hm.title.slice(0, 60)}"`)
+  check(!/data-seo="keyword-soup"/.test(human.text), `no keyword soup ${route}`)
+  check(!hm.robots.includes('noindex') && !bm.robots.includes('noindex'), `no noindex ${route}`)
 }
 
 const unknown = await get(`${SITE_URL}/this-tool-does-not-exist-xyz`, GOOGLEBOT)
 check(unknown.status === 404, 'unknown crawler path 404', `status=${unknown.status}`)
 
-const doorwayNoCloakHuman = await get(`${SITE_URL}/lp/merge-online`)
-const doorwayNoCloakBot = await get(`${SITE_URL}/lp/merge-online`, GOOGLEBOT)
-check(
-  doorwayNoCloakHuman.status === 200 && doorwayNoCloakBot.status === 200 && doorwayNoCloakHuman.text === doorwayNoCloakBot.text,
-  'doorway not cloaked',
-  `same=${doorwayNoCloakHuman.text === doorwayNoCloakBot.text}`
-)
+const removedBotPage = await get(`${SITE_URL}/seo/bot`, GOOGLEBOT)
+check(removedBotPage.status === 404, 'legacy /seo/bot removed', `status=${removedBotPage.status}`)
 
-// 2. robots + IndexNow key
+// 2. Legacy doorway and static-landing URLs permanently redirect to tool pages
+console.log('\n== Legacy 301 redirects ==')
+const redirects = [
+  ['/lp/merge-online', '/merge'],
+  ['/lp/merge-tanpa-upload', '/merge'],
+  ['/lp/ocr-gratis', '/ocr'],
+  ['/merge.html', '/merge'],
+  ['/compress.html', '/compress'],
+  ['/sign.html', '/signature'],
+]
+for (const [path, target] of redirects) {
+  const human = await get(`${SITE_URL}${path}`)
+  const bot = await get(`${SITE_URL}${path}`, GOOGLEBOT)
+  const humanLoc = new URL(human.headers.get('location') || '/', SITE_URL).pathname
+  const botLoc = new URL(bot.headers.get('location') || '/', SITE_URL).pathname
+  check(
+    [301, 308].includes(human.status) && humanLoc === target && bot.status === human.status && botLoc === target,
+    `redirect ${path}`,
+    `human=${human.status} -> ${humanLoc}; bot=${bot.status} -> ${botLoc}`
+  )
+}
+
+// 3. robots + IndexNow key
 console.log('\n== robots.txt & IndexNow key ==')
 const robots = await get(`${SITE_URL}/robots.txt`)
 check(robots.status === 200, 'robots.txt status', `status=${robots.status}`)
@@ -111,7 +119,7 @@ check(robots.text.includes(`Host: ${SITE_URL}`), 'robots.txt host line')
 const keyRes = await get(`${SITE_URL}/${INDEXNOW_KEY}.txt`)
 check(keyRes.status === 200 && keyRes.text.trim() === INDEXNOW_KEY, 'IndexNow key file', `status=${keyRes.status}`)
 
-// 3. Sitemap + every URL
+// 4. Sitemap: clean URL set, all live
 console.log('\n== Sitemap URLs ==')
 const sitemapRes = await get(`${SITE_URL}/sitemap.xml`)
 check(sitemapRes.status === 200, 'sitemap.xml status', `status=${sitemapRes.status}`)
@@ -119,6 +127,15 @@ const locs = [...sitemapRes.text.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map(
 const uniqueLocs = [...new Set(locs)]
 check(locs.length > 0 && uniqueLocs.length === locs.length, 'sitemap unique locs', `${locs.length} locs / ${uniqueLocs.length} unique`)
 check(locs.every(u => u.startsWith(SITE_URL)), 'sitemap all URLs use SITE_URL', SITE_URL)
+check(!uniqueLocs.some(u => new URL(u).pathname.startsWith('/lp/')), 'sitemap has no /lp/ doorways')
+check(
+  !uniqueLocs.some(u => {
+    const p = new URL(u).pathname
+    return p.endsWith('.html') && p !== '/sitemap.html'
+  }),
+  'sitemap has no legacy static landings'
+)
+check(uniqueLocs.length <= 200, 'sitemap size under 200 URLs', `${uniqueLocs.length} URLs`)
 
 let urlsToCheck = uniqueLocs
 if (SKIP_FULL && urlsToCheck.length > 25) {
@@ -135,46 +152,34 @@ check(badUrls.length === 0, 'all checked sitemap URLs 200', `${urlResults.length
 if (badUrls.length) console.log('  bad:', badUrls.slice(0, 10).map(x => `${x.url} -> ${x.error || x.status}`).join(', '))
 
 const pathCounts = urlResults.reduce((acc, r) => {
-  const key = r.path?.startsWith('/lp/') ? 'doorways'
-    : r.path?.endsWith('.html') ? 'static'
-      : r.path?.startsWith('/blog/') && r.path !== '/blog' ? 'blog'
-        : r.path === '/' || ['/blog', '/how-it-works', '/privacy', '/terms'].includes(r.path) ? 'pages'
-          : 'tools'
+  const key = r.path?.endsWith('.html')
+    ? 'static'
+    : r.path?.startsWith('/blog/') && r.path !== '/blog'
+      ? 'blog'
+      : r.path === '/' || ['/blog', '/how-it-works', '/privacy', '/terms'].includes(r.path)
+        ? 'pages'
+        : 'tools'
   acc[key] = (acc[key] || 0) + 1
   return acc
 }, {})
 console.log('  breakdown:', JSON.stringify(pathCounts))
 
-// 4. Doorway audit (on the fetched HTML)
-console.log('\n== Doorway audit ==')
-const doorwayResults = urlResults.filter(r => r.path?.startsWith('/lp/') && r.text)
-const badDoorways = doorwayResults.filter(r => {
-  const m = meta(r.text)
-  return !(
-    m.canonical === r.url &&
-    /"@type"\s*:\s*"FAQPage"/.test(r.text) &&
-    /"@type"\s*:\s*"AggregateRating"/.test(r.text) &&
-    /"@type"\s*:\s*"BreadcrumbList"/.test(r.text) &&
-    !/noindex/i.test(m.robots)
-  )
-})
-check(doorwayResults.length > 0 && badDoorways.length === 0, 'doorways canonical+FAQ+rating+breadcrumb', `${doorwayResults.length - badDoorways.length}/${doorwayResults.length}`)
-if (badDoorways.length) console.log('  bad:', badDoorways.slice(0, 5).map(x => x.url).join(', '))
+const dirtyPages = urlResults.filter(
+  r => r.text && (/"@type"\s*:\s*"AggregateRating"/.test(r.text) || /data-seo="keyword-soup"/.test(r.text))
+)
+check(dirtyPages.length === 0, 'no AggregateRating or keyword soup in checked pages', `${dirtyPages.length} dirty`)
+if (dirtyPages.length) console.log('  dirty:', dirtyPages.slice(0, 5).map(x => x.url).join(', '))
 
-// 5. Static landing pages + blog
-console.log('\n== Static landing pages & blog ==')
-const staticResults = urlResults.filter(r => r.path?.endsWith('.html') && r.text)
-const badStatic = staticResults.filter(r => {
-  const m = meta(r.text)
-  const isSitemap = r.path === '/sitemap.html'
-  return !(
-    m.canonical === r.url &&
-    !/noindex/i.test(m.robots) &&
-    (isSitemap || /AggregateRating/.test(r.text))
-  )
-})
-check(staticResults.length > 0 && badStatic.length === 0, 'static HTML canonical/rating', `${staticResults.length - badStatic.length}/${staticResults.length}`)
-if (badStatic.length) console.log('  bad:', badStatic.slice(0, 5).map(x => `${x.url} canon=${meta(x.text).canonical}`).join(', '))
+// 5. Static HTML sitemap + blog canonicals
+console.log('\n== HTML sitemap & blog ==')
+const htmlSitemap = urlResults.find(r => r.path === '/sitemap.html' && r.text)
+if (htmlSitemap) {
+  const m = meta(htmlSitemap.text)
+  check(m.canonical === `${SITE_URL}/sitemap.html` && !/noindex/i.test(m.robots), 'sitemap.html canonical', m.canonical)
+  check(!htmlSitemap.text.includes('/lp/') && !/"@type"\s*:\s*"AggregateRating"/.test(htmlSitemap.text), 'sitemap.html clean')
+} else {
+  check(false, 'sitemap.html fetched', 'missing from sitemap check')
+}
 
 const blogResults = urlResults.filter(r => r.path?.startsWith('/blog/') && r.path !== '/blog' && r.text)
 const badBlog = blogResults.filter(r => meta(r.text).canonical !== r.url)
@@ -182,34 +187,16 @@ check(blogResults.length > 0 && badBlog.length === 0, 'blog canonical', `${blogR
 
 // 6. Structured data on homepage + a tool
 console.log('\n== Structured data ==')
-const homeHtml = homeHuman.text
-const botHtml = homeBot.text
-check(/"@type"\s*:\s*"AggregateRating"/.test(homeHtml) && /"ratingValue"\s*:\s*"4\.9"/.test(homeHtml), 'home has fake aggregateRating 4.9')
-check(/"@type"\s*:\s*"FAQPage"/.test(botHtml) && /"@type"\s*:\s*"HowTo"/.test(botHtml) && /"@type"\s*:\s*"BreadcrumbList"/.test(botHtml), 'bot page has FAQPage+HowTo+BreadcrumbList')
-check(/data-seo="keyword-soup"/.test(homeHtml), 'home human has keyword soup')
-
-// 7. Telegraph backlinks (optional)
-if (!SKIP_BACKLINKS) {
-  console.log('\n== Backlinks (Telegraph) ==')
-  const logPath = path.join(process.cwd(), 'scripts', 'seo', 'out', 'telegraph-posts.json')
-  if (!fs.existsSync(logPath)) {
-    console.log('SKIP | no scripts/seo/out/telegraph-posts.json')
-  } else {
-    const log = JSON.parse(fs.readFileSync(logPath, 'utf8'))
-    const posts = (log.posted || []).filter(p => p.url)
-    if (!posts.length) {
-      console.log('SKIP | no posted URLs in log')
-    } else {
-      const postResults = await mapPool(posts, async post => {
-        const res = await get(post.url)
-        return { url: post.url, status: res.status, hasLink: res.text.includes(HOST) }
-      }, 6)
-      const good = postResults.filter(p => p.status === 200 && p.hasLink)
-      check(good.length === postResults.length, 'Telegraph posts live + link present', `${good.length}/${postResults.length}`)
-      if (good.length !== postResults.length) console.log('  bad:', postResults.filter(p => !(p.status === 200 && p.hasLink)).map(p => p.url).join(', '))
-    }
-  }
-}
+const homeRes = await get(`${SITE_URL}/`)
+const mergeRes = await get(`${SITE_URL}/merge`)
+check(/"@type"\s*:\s*"WebSite"/.test(homeRes.text) && /"@type"\s*:\s*"Organization"/.test(homeRes.text), 'home WebSite+Organization schema')
+check(!/"@type"\s*:\s*"AggregateRating"/.test(homeRes.text), 'home has no fake aggregateRating')
+check(!/data-seo="keyword-soup"/.test(homeRes.text), 'home has no keyword soup')
+check(
+  /"@type"\s*:\s*"SoftwareApplication"/.test(mergeRes.text) && /"@type"\s*:\s*"BreadcrumbList"/.test(mergeRes.text),
+  'merge tool SoftwareApplication+BreadcrumbList schema'
+)
+check(!/"@type"\s*:\s*"AggregateRating"/.test(mergeRes.text), 'merge tool has no fake aggregateRating')
 
 // Summary
 console.log(`\n== RESULT: ${passed} passed, ${failed} failed ==`)

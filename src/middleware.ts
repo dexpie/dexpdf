@@ -1,75 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { TOOL_ID_SET } from '@/lib/toolIds'
+import seoPages from '@/config/seoPages.json'
 
-const CRAWLER_RE =
-  /googlebot|google-inspectiontool|storebot-google|googleother|bingbot|bingpreview|adidxbot|yandexbot|yandeximages|duckduckbot|baiduspider|slurp|applebot|sogou|exabot|facebot|ia_archiver|ahrefsbot|semrushbot|mj12bot|dotbot|petalbot|gptbot|claudebot|perplexitybot/i
+const LEGACY_STATIC_REDIRECTS = new Map(
+  Object.entries(seoPages.legacyRedirects).map(([fileName, toolId]) => [`/${fileName}`, `/${toolId}`])
+)
 
-const SKIP_PREFIXES = [
-  '/_next',
-  '/api',
-  '/assets',
-  '/pdfjs',
-  '/icons',
-  '/lp',
-  '/seo',
-  '/blog',
-  '/privacy',
-  '/terms',
-  '/how-it-works',
-  '/offline',
-  '/my-documents',
-  '/favicon.ico',
-  '/robots.txt',
-  '/sitemap.xml',
-  '/manifest.json',
-  '/sw.js',
-  '/workbox',
-]
+const DOORWAY_SUFFIXES = ['-tanpa-upload', '-tanpa-daftar', '-gratis', '-online']
 
-function shouldSkip(pathname: string) {
-  if (SKIP_PREFIXES.some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`))) return true
-  if (/\.[a-z0-9]+$/i.test(pathname)) return true
-  return false
+function resolveLegacyDoorway(pathname: string) {
+  if (!pathname.startsWith('/lp/')) return null
+  const slug = pathname.slice('/lp/'.length)
+  for (const suffix of DOORWAY_SUFFIXES) {
+    if (!slug.endsWith(suffix)) continue
+    const toolId = slug.slice(0, -suffix.length)
+    if (TOOL_ID_SET.has(toolId)) return `/${toolId}`
+  }
+  return null
 }
 
 export function middleware(request: NextRequest) {
-  if (request.method !== 'GET' && request.method !== 'HEAD') {
-    return NextResponse.next()
-  }
-
   const { pathname } = request.nextUrl
-  if (shouldSkip(pathname)) {
-    return NextResponse.next()
+
+  const staticTarget = LEGACY_STATIC_REDIRECTS.get(pathname)
+  if (staticTarget) {
+    return NextResponse.redirect(new URL(staticTarget, request.url), 301)
   }
 
-  const isHome = pathname === '/'
-  const segment = pathname.slice(1)
-  const isToolRoute = /^\/[a-z0-9-]+$/i.test(pathname) && TOOL_ID_SET.has(segment)
-  // Unknown single-segment paths fall through to the real 404 instead of being
-  // rewritten to the homepage (prevents a soft-404 doorway for crawlers).
-  if (!isHome && !isToolRoute) {
-    return NextResponse.next()
+  const doorwayTarget = resolveLegacyDoorway(pathname)
+  if (doorwayTarget) {
+    return NextResponse.redirect(new URL(doorwayTarget, request.url), 301)
   }
 
-  const userAgent = request.headers.get('user-agent') || ''
-  if (!CRAWLER_RE.test(userAgent)) {
-    const response = NextResponse.next()
-    response.headers.append('Vary', 'User-Agent')
-    return response
-  }
-
-  const url = request.nextUrl.clone()
-  url.pathname = '/seo/bot'
-  url.search = ''
-  if (isToolRoute) {
-    url.searchParams.set('tool', segment)
-  }
-
-  const response = NextResponse.rewrite(url)
-  response.headers.append('Vary', 'User-Agent')
-  response.headers.set('X-Robots-Tag', 'index, follow')
-  response.headers.set('Cache-Control', 'no-store')
-  return response
+  return NextResponse.next()
 }
 
 export const config = {

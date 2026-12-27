@@ -9,7 +9,7 @@
     "cara-convert-pdf-ke-excel",
     "cara-membuat-qr-code-gratis"
   ],
-  "staticPages": {
+  "legacyRedirects": {
     "compress.html": "compress",
     "merge.html": "merge",
     "split.html": "split",

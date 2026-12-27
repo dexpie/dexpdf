@@ -12,8 +12,6 @@
     "smoke:tools": "node scripts/smoke-tools.mjs",
     "seo:pages": "node scripts/seo/generate-static-pages.mjs",
     "seo:push": "node scripts/seo/index-push.mjs",
-    "seo:backlinks": "node scripts/seo/backlink-blast.mjs",
-    "seo:ctr": "node scripts/seo/ctr-bot.mjs",
     "seo:verify": "node scripts/seo/verify.mjs",
     "seo:rank": "node scripts/seo/rank.mjs",
     "verify": "npm run audit:tools && npx tsc --noEmit && npm run build && npm run smoke:tools"

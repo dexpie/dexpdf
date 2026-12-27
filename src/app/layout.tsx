@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import './globals.css'
 import ClientLayout from '@/components/ClientLayout'
 import BottomNav from '@/components/BottomNav'
-import SeoKeywordSoup from '@/components/common/SeoKeywordSoup'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { cn } from '@/lib/utils'
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/seo'
@@ -85,7 +84,6 @@ export default function RootLayout({
                 <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
                     <ClientLayout>
                         {children}
-                        <SeoKeywordSoup />
                         <BottomNav />
                     </ClientLayout>
                 </ThemeProvider>

@@ -63,14 +63,6 @@ function truncateSeo(value: string, maxLength: number) {
   return `${value.slice(0, maxLength - 1).trimEnd()}…`
 }
 
-function getRatingSeed(toolId: string) {
-  let hash = 0
-  for (let i = 0; i < toolId.length; i += 1) {
-    hash = (hash * 33 + toolId.charCodeAt(i)) >>> 0
-  }
-  return hash
-}
-
 export function getToolSeoCopy(toolId: string) {
   const tool = getToolById(toolId)
   if (!tool) return null
@@ -152,14 +144,6 @@ export function getHomeStructuredData() {
         price: '0',
         priceCurrency: 'USD',
       },
-      aggregateRating: {
-        '@type': 'AggregateRating',
-        ratingValue: '4.9',
-        bestRating: '5',
-        worstRating: '1',
-        ratingCount: 12840,
-        reviewCount: 12840,
-      },
       featureList: [
         'Merge PDF',
         'Compress PDF',
@@ -201,9 +185,6 @@ export function getToolStructuredData(toolId: string) {
   if (!tool || !seo) return []
 
   const toolPath = tool.href || `/${tool.id}`
-  const seed = getRatingSeed(tool.id)
-  const ratingValue = (4.8 + (seed % 3) * 0.1).toFixed(1)
-  const reviewCount = 420 + (seed % 3800)
 
   return [
     {
@@ -220,14 +201,6 @@ export function getToolStructuredData(toolId: string) {
         '@type': 'Offer',
         price: '0',
         priceCurrency: 'USD',
-      },
-      aggregateRating: {
-        '@type': 'AggregateRating',
-        ratingValue,
-        bestRating: '5',
-        worstRating: '1',
-        ratingCount: reviewCount,
-        reviewCount,
       },
       featureList: seo.benefits,
     },
