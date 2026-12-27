@@ -116,6 +116,58 @@ async function humanMove(page, fromX, fromY, toX, toY) {
   }
 }
 
+async function findTargetLink(page) {
+  const handle = await page.evaluateHandle(targetHost => {
+    const hostMatches = (hostname, targetHost) => hostname === targetHost || hostname.endsWith(`.${targetHost}`)
+    const isVisible = el => {
+      const rect = el.getBoundingClientRect()
+      const style = getComputedStyle(el)
+      return rect.width >= 2 && rect.height >= 2 && style.visibility !== 'hidden' && style.display !== 'none'
+    }
+    const unwrap = href => {
+      try {
+        const u = new URL(href)
+        if (u.hostname.endsWith('bing.com') && u.pathname.startsWith('/ck/')) {
+          const raw = u.searchParams.get('u') || ''
+          if (raw.startsWith('a1')) {
+            const b64 = raw.slice(2).replace(/-/g, '+').replace(/_/g, '/')
+            return atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4))
+          }
+        }
+        if (u.hostname.endsWith('google.com') && u.pathname === '/url') {
+          return u.searchParams.get('q') || u.searchParams.get('url') || ''
+        }
+        if (u.hostname.endsWith('search.yahoo.com')) {
+          const m = /\/RU=([^/]+)\//.exec(u.pathname)
+          if (m) return decodeURIComponent(m[1])
+        }
+      } catch {}
+      return ''
+    }
+    const resolvesToTarget = href => {
+      try {
+        const u = new URL(href)
+        if (hostMatches(u.hostname, targetHost)) return true
+      } catch {}
+      const unwrapped = unwrap(href)
+      if (!unwrapped) return false
+      try {
+        return hostMatches(new URL(unwrapped).hostname, targetHost)
+      } catch {
+        return false
+      }
+    }
+    for (const a of document.querySelectorAll('a[href]')) {
+      if (!isVisible(a)) continue
+      if (resolvesToTarget(a.href)) return a
+    }
+    return null
+  }, TARGET_HOST)
+  const element = handle.asElement()
+  if (!element) await handle.dispose()
+  return element
+}
+
 async function runRound(browserType, round, keywords, proxies) {
   const keyword = pick(keywords)
   const userAgent = pick(USER_AGENTS)
@@ -151,7 +203,16 @@ async function runRound(browserType, round, keywords, proxies) {
     await page.goto(engine(keyword), { waitUntil: 'domcontentloaded', timeout: 45000 })
     await sleep(randomBetween(1500, 4500))
 
-    if (/consent|persetujuan|sebelum anda melanjutkan/i.test(await page.title())) {
+    const serpUrl = page.url()
+    const serpTitle = await page.title()
+    if (/\/sorry\//i.test(serpUrl) || /captcha|unusual traffic|verify you are human|maaf/i.test(serpTitle)) {
+      result.status = 'blocked'
+      result.error = `search engine challenge at ${new URL(serpUrl).hostname}`
+      log(result)
+      return result
+    }
+
+    if (/consent|persetujuan|sebelum anda melanjutkan/i.test(serpTitle)) {
       const consent = page.locator('button:has-text("Accept all"), button:has-text("Terima semua"), button:has-text("I agree")').first()
       if (await consent.count()) {
         await consent.click().catch(() => {})
@@ -162,39 +223,49 @@ async function runRound(browserType, round, keywords, proxies) {
     await humanScroll(page)
     await sleep(randomBetween(800, 2200))
 
-    const locator = page.locator(`a[href*="${TARGET_HOST}"]`).first()
-    const found = (await locator.count()) > 0
-    if (!found) {
+    const target = await findTargetLink(page)
+    if (!target) {
       result.status = 'not_ranked'
       log(result)
       return result
     }
 
-    const box = await locator.boundingBox()
-    if (box) {
-      const startX = randomBetween(200, 900)
-      const startY = randomBetween(200, 500)
-      await humanMove(page, startX, startY, box.x + box.width / 2, box.y + box.height / 2)
+    const box = await target.boundingBox()
+    await target.scrollIntoViewIfNeeded().catch(() => {})
+    const stableBox = (await target.boundingBox()) || box
+    const popupPromise = context.waitForEvent('page', { timeout: 6000 }).catch(() => null)
+    if (stableBox) {
+      const clickX = stableBox.x + stableBox.width / 2
+      const clickY = stableBox.y + stableBox.height / 2
+      const startX = randomBetween(120, Math.max(160, Math.round(clickX) - 80))
+      const startY = randomBetween(120, Math.max(160, Math.round(clickY) - 60))
+      await humanMove(page, startX, startY, clickX, clickY)
       await sleep(randomBetween(500, 1500))
-      await locator.click()
+      await page.mouse.click(clickX, clickY)
     } else {
-      await locator.click()
+      await target.click({ timeout: 10000 })
     }
+    await target.dispose().catch(() => {})
 
-    await page.waitForLoadState('domcontentloaded', { timeout: 45000 }).catch(() => {})
-    result.landing = page.url()
+    const popup = await popupPromise
+    const activePage = popup || page
+    await activePage.waitForLoadState('domcontentloaded', { timeout: 45000 }).catch(() => {})
+    await activePage
+      .waitForURL(u => u.hostname.includes(TARGET_HOST.replace(/^www\./, '')), { timeout: 12000 })
+      .catch(() => {})
+    result.landing = activePage.url()
     result.status = 'clicked'
 
     await sleep(randomBetween(2000, 5000))
-    await humanScroll(page)
+    await humanScroll(activePage)
     await sleep(randomBetween(8000, 20000))
-    await humanScroll(page)
+    await humanScroll(activePage)
 
     if (Math.random() < 0.45) {
-      const internal = page.locator(`a[href^="/"], a[href*="${TARGET_HOST}"]`).first()
+      const internal = activePage.locator(`a[href^="/"], a[href*="${TARGET_HOST}"]`).first()
       if (await internal.count()) {
         await internal.click({ timeout: 8000 }).catch(() => {})
-        await page.waitForLoadState('domcontentloaded', { timeout: 20000 }).catch(() => {})
+        await activePage.waitForLoadState('domcontentloaded', { timeout: 20000 }).catch(() => {})
         await sleep(randomBetween(6000, 15000))
       }
     }
