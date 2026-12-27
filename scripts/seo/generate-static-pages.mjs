@@ -5,26 +5,17 @@ const root = process.cwd()
 const publicDir = path.join(root, 'public')
 const SITE_URL = (process.env.SITE_URL || 'https://pdf.dexpie.web.id').replace(/\/$/, '')
 
-const FEATURED = ['merge', 'compress', 'pdf2word', 'word2pdf', 'ocr', 'signature', 'split', 'protect']
+const seoPages = JSON.parse(fs.readFileSync(path.join(root, 'src/config/seoPages.json'), 'utf8'))
+const STATIC_PAGES = seoPages.staticPages
+const BLOG_SLUGS = seoPages.blogSlugs
 
-const STATIC_PAGES = {
-  'compress.html': 'compress',
-  'merge.html': 'merge',
-  'split.html': 'split',
-  'sign.html': 'signature',
-  'watermark.html': 'watermark',
-  'pdf-to-word.html': 'pdf2word',
-  'pdf-to-pptx.html': 'pdf2ppt',
-  'images-to-pdf.html': 'imgs2pdf',
+const DOORWAY_MODES = ['online', 'gratis', 'tanpa-upload', 'tanpa-daftar']
+const MODE_LABELS = {
+  online: 'Online Gratis',
+  gratis: 'Gratis',
+  'tanpa-upload': 'Tanpa Upload',
+  'tanpa-daftar': 'Tanpa Daftar',
 }
-
-const BLOG_SLUGS = [
-  'cara-compress-pdf-tanpa-kehilangan-kualitas',
-  'cara-menggabungkan-pdf-online',
-  'pdf-ke-word-tanpa-rusak-format',
-  'cara-tanda-tangan-pdf-online',
-  'cara-membuka-pdf-terkunci',
-]
 
 function parseTools() {
   const configSource = fs.readFileSync(path.join(root, 'src/config/tools.tsx'), 'utf8').split('export const TOOLS =')[1] || ''
@@ -45,10 +36,8 @@ function escapeHtml(value) {
 function doorwaysFor(tools) {
   const list = []
   for (const tool of tools) {
-    list.push({ slug: `${tool.id}-online`, tool, mode: 'online' })
-    if (FEATURED.includes(tool.id)) {
-      list.push({ slug: `${tool.id}-gratis`, tool, mode: 'gratis' })
-      list.push({ slug: `${tool.id}-tanpa-upload`, tool, mode: 'tanpa-upload' })
+    for (const mode of DOORWAY_MODES) {
+      list.push({ slug: `${tool.id}-${mode}`, tool, mode })
     }
   }
   return list
@@ -134,7 +123,7 @@ function buildLanding(tool, fileName) {
 function buildSitemapHtml(tools) {
   const doorways = doorwaysFor(tools)
   const toolLinks = tools.map(tool => `<li><a href="${escapeHtml(tool.href)}">${escapeHtml(tool.title)}</a> — ${escapeHtml(tool.description)}</li>`).join('\n')
-  const doorwayLinks = doorways.map(item => `<li><a href="/lp/${escapeHtml(item.slug)}">${escapeHtml(item.tool.title)} ${item.mode === 'online' ? 'Online Gratis' : item.mode === 'gratis' ? 'Gratis' : 'Tanpa Upload'}</a></li>`).join('\n')
+  const doorwayLinks = doorways.map(item => `<li><a href="/lp/${escapeHtml(item.slug)}">${escapeHtml(item.tool.title)} ${MODE_LABELS[item.mode] || item.mode}</a></li>`).join('\n')
   const blogLinks = BLOG_SLUGS.map(slug => `<li><a href="/blog/${slug}">${slug.replace(/-/g, ' ')}</a></li>`).join('\n')
   const staticPageLinks = Object.entries(STATIC_PAGES)
     .map(([fileName, toolId]) => {

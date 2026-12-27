@@ -78,18 +78,7 @@ const CATEGORY_SENTENCES: Record<string, string[]> = {
   ],
 }
 
-const FEATURED_DOORWAY_IDS = [
-  'merge',
-  'compress',
-  'pdf2word',
-  'word2pdf',
-  'ocr',
-  'signature',
-  'split',
-  'protect',
-]
-
-export type DoorwayMode = 'online' | 'gratis' | 'tanpa-upload'
+export type DoorwayMode = 'online' | 'gratis' | 'tanpa-upload' | 'tanpa-daftar'
 
 export type Doorway = {
   slug: string
@@ -154,21 +143,27 @@ function buildDoorway(tool: ToolLike, mode: DoorwayMode): Doorway {
       ? `${tool.title} Online Gratis — Langsung Dipakai di Browser 2026`
       : mode === 'gratis'
         ? `${tool.title} Gratis Tanpa Daftar & Tanpa Login`
-        : `${tool.title} Tanpa Upload — File Tetap di Perangkat Anda`
+        : mode === 'tanpa-upload'
+          ? `${tool.title} Tanpa Upload — File Tetap di Perangkat Anda`
+          : `${tool.title} Tanpa Daftar — Pakai Langsung Tanpa Akun 2026`
 
   const modeH1 =
     mode === 'online'
       ? `${tool.title} Online Gratis`
       : mode === 'gratis'
         ? `${tool.title} Gratis Tanpa Daftar`
-        : `${tool.title} Tanpa Upload`
+        : mode === 'tanpa-upload'
+          ? `${tool.title} Tanpa Upload`
+          : `${tool.title} Tanpa Daftar`
 
   const modeLine =
     mode === 'online'
       ? `Pakai ${tool.title} online langsung dari browser.`
       : mode === 'gratis'
         ? `Gunakan ${tool.title} gratis tanpa akun dan tanpa langganan.`
-        : `Jalankan ${tool.title} tanpa upload file ke server.`
+        : mode === 'tanpa-upload'
+          ? `Jalankan ${tool.title} tanpa upload file ke server.`
+          : `Buka ${tool.title} tanpa daftar akun, tanpa login, dan tanpa email.`
 
   const description = truncate(
     `${modeLine} ${tool.description} ${keywordLine}. Format ${formats}, batas ${limit}${processing === 'local' ? ', diproses lokal' : ''}.`,
@@ -187,13 +182,13 @@ function buildDoorway(tool: ToolLike, mode: DoorwayMode): Doorway {
   }
 }
 
+const DOORWAY_MODES: DoorwayMode[] = ['online', 'gratis', 'tanpa-upload', 'tanpa-daftar']
+
 export function getDoorways(): Doorway[] {
   const doorways: Doorway[] = []
   for (const tool of TOOLS) {
-    doorways.push(buildDoorway(tool, 'online'))
-    if (FEATURED_DOORWAY_IDS.includes(tool.id)) {
-      doorways.push(buildDoorway(tool, 'gratis'))
-      doorways.push(buildDoorway(tool, 'tanpa-upload'))
+    for (const mode of DOORWAY_MODES) {
+      doorways.push(buildDoorway(tool, mode))
     }
   }
   return doorways

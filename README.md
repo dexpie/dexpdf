@@ -7,12 +7,12 @@
 
 ![DexPDF logo](./public/assets/logo-dexpdf.svg)
 
-DexPDF is an open-source, local-first workspace for everyday PDF and QR tasks — **55 tools** for organizing, converting, securing, reading, and creating documents, wrapped in the "Vault & Paper" design system with light and dark themes.
+DexPDF is an open-source, local-first workspace for everyday PDF and QR tasks — **131 tools** for organizing, converting, securing, reading, and creating documents, wrapped in the "Vault & Paper" design system with light and dark themes.
 
 **Your files are processed on your device by default.** Compression, merging, splitting, OCR, PDF-to-Word, signing, and most other workflows run entirely in your browser. The few cloud-assisted paths are strictly opt-in and clearly labeled before anything leaves your device.
 
-- Live application: [dexpdf](https://dexpdf.vercel.app)
-- How local processing works: [/how-it-works](https://dexpdf.vercel.app/how-it-works)
+- Live application: [pdf.dexpie.web.id](https://pdf.dexpie.web.id)
+- How local processing works: [/how-it-works](https://pdf.dexpie.web.id/how-it-works)
 - License: [MIT](./LICENSE)
 - Contributing guide: [CONTRIBUTING.md](./CONTRIBUTING.md)
 - Security policy: [SECURITY.md](./SECURITY.md)
@@ -113,6 +113,12 @@ Never commit `.env` or `.env.local`. These files are ignored by Git.
 | `npm run build` | Create a production build |
 | `npm run smoke:tools` | Smoke-test production routes after a build |
 | `npm run verify` | Tool audit + typecheck + build + route smoke test |
+| `npm run seo:pages` | Regenerate static HTML landing pages and optional doorway pages |
+| `npm run seo:push` | Submit every sitemap URL to IndexNow (run after deploy) |
+| `npm run seo:backlinks` | Generate spun articles and post backlinks to Telegraph |
+| `npm run seo:verify` | Verify cloaking, sitemap, doorways, structured data, and backlinks live |
+| `npm run seo:rank` | Check keyword positions on Bing, DuckDuckGo, and Google |
+| `npm run seo:ctr` | Run the Playwright CTR bot (requires local Chromium install) |
 | `npm start` | Start the production server |
 
 Before opening a pull request, run:

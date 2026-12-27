@@ -1,0 +1,13 @@
+{
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Vary",
+          "value": "RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Url, User-Agent"
+        }
+      ]
+    }
+  ]
+}

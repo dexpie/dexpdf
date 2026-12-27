@@ -40,6 +40,24 @@ const ARTICLES = [
     title: 'Membuka PDF Terkunci (Menghapus Password)',
     desc: 'Masih tahu passwordnya? Hapus proteksinya sekali saja supaya file terbuka langsung — diproses lokal.',
   },
+  {
+    href: '/blog/ocr-pdf-bahasa-indonesia',
+    tag: 'OCR PDF · 4 menit',
+    title: 'OCR PDF Bahasa Indonesia: Scan Jadi Teks',
+    desc: 'Scan KTP, faktur, atau buku lama jadi teks yang bisa di-copy — model OCR berjalan di browser tanpa upload.',
+  },
+  {
+    href: '/blog/cara-convert-pdf-ke-excel',
+    tag: 'PDF to Excel · 5 menit',
+    title: 'Cara Convert PDF ke Excel / CSV',
+    desc: 'Ekstrak tabel dari PDF jadi CSV yang siap dihitung ulang di Excel, tanpa mengirim laporan keuangan ke server.',
+  },
+  {
+    href: '/blog/cara-membuat-qr-code-gratis',
+    tag: 'QR Code · 4 menit',
+    title: 'Cara Membuat QR Code Gratis',
+    desc: 'Bikin QR code untuk link, WiFi, atau kontak lengkap dengan warna dan logo — gratis, tanpa akun, dan tetap mudah dipindai.',
+  },
 ]
 
 export default function BlogPage() {

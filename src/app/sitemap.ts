@@ -1,29 +1,14 @@
 import { MetadataRoute } from 'next'
 import { TOOLS } from '@/config/tools'
+import seoPages from '@/config/seoPages.json'
 import { getDoorways } from '@/lib/blackhatSeo'
 import { SITE_URL } from '@/lib/seo'
 
-const BLOG_SLUGS = [
-  'cara-compress-pdf-tanpa-kehilangan-kualitas',
-  'cara-menggabungkan-pdf-online',
-  'pdf-ke-word-tanpa-rusak-format',
-  'cara-tanda-tangan-pdf-online',
-  'cara-membuka-pdf-terkunci',
-]
+const BLOG_SLUGS = seoPages.blogSlugs
 
 const FEATURED_TOOL_IDS = ['merge', 'compress', 'pdf2word', 'word2pdf', 'ocr', 'split', 'signature', 'protect', 'unlock', 'qr-code']
 
-const STATIC_LANDING_ROUTES = [
-  '/merge.html',
-  '/compress.html',
-  '/split.html',
-  '/sign.html',
-  '/watermark.html',
-  '/pdf-to-word.html',
-  '/pdf-to-pptx.html',
-  '/images-to-pdf.html',
-  '/sitemap.html',
-]
+const STATIC_LANDING_ROUTES = [...Object.keys(seoPages.staticPages).map(file => `/${file}`), '/sitemap.html']
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date()
