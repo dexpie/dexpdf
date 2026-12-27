@@ -138,7 +138,7 @@ async function checkDuckDuckGo(keyword) {
 async function checkGoogle(keyword) {
   const url = `https://www.google.com/search?q=${encodeURIComponent(keyword)}&hl=id&gl=id&num=20`
   const { status, text, finalUrl } = await fetchHtml(url)
-  if (/\/sorry\//i.test(finalUrl) || isChallenge(text)) return { status: 'blocked', position: null }
+  if (/\/sorry\//i.test(finalUrl) || isChallenge(text)) return { status: 'blocked', position: null, reason: 'captcha/sorry page' }
   if (status !== 200) return { status: `http_${status}`, position: null }
   const anchors = []
   for (const m of text.matchAll(/href="([^"]+)"/gi)) {
@@ -153,6 +153,9 @@ async function checkGoogle(keyword) {
     } else if (href.startsWith('http')) {
       anchors.push(href)
     }
+  }
+  if (anchors.length === 0 || /enablejs|httpservice\/retry|consent\.google/i.test(text)) {
+    return { status: 'blocked', position: null, reason: 'JS challenge / no parseable results' }
   }
   const seen = new Set()
   let position = 0
@@ -195,12 +198,13 @@ async function main() {
       try {
         res = await ENGINES[engine](keyword)
       } catch (error) {
-        res = { status: 'error', position: null, error: String(error.message || error).slice(0, 120) }
+        const code = error.cause?.code ? ` (${error.cause.code})` : ''
+        res = { status: 'error', position: null, error: `${String(error.message || error).slice(0, 100)}${code}` }
       }
       row.results[engine] = res
       checked += 1
       if (res.status === 'ranked') ranked += 1
-      const detail = res.status === 'ranked' ? `#${res.position} ${res.url}` : res.error || (res.results != null ? `${res.results} results` : '')
+      const detail = res.status === 'ranked' ? `#${res.position} ${res.url}` : res.error || res.reason || (res.results != null ? `${res.results} results` : '')
       console.log(`[${engine}] ${res.status} | "${keyword}"${detail ? ` | ${detail}` : ''}`)
       await sleep(DELAY_MS)
     }
